@@ -109,6 +109,9 @@ const PRESETS = {
 // Daha önce kullanıcıya sunulmuş varsayılan araç id'leri (JSON dizi).
 const OFFERED_LS_KEY = "evdb_platform_defaults_offered_v2";
 
+// Kolon genişlikleri (iki tabloda ortak). loadSavedState bunu erken okuduğu için burada tanımlı.
+const COLWIDTH_LS_KEY = "evdb_platform_colwidths_v1";
+
 const LS_KEYS = {
   cols: "evdb_platform_cols_v5",
   cars: "evdb_platform_cars_v5",
@@ -194,7 +197,9 @@ function loadSavedState() {
     otvRate: savedRates.otvRate,
     kdvRate: savedRates.kdvRate,
     tableFilter: "",
-    brandFilter: "ALL",
+    brandFilters: [], // boş = tüm markalar
+    colFilters: {}, // { kolonKey: "filtre metni" } (yalnızca ana tablo)
+    colWidths: loadColWidths(),
     colSearch: "",
     sortKey: null,
     sortDir: "asc",
@@ -270,11 +275,11 @@ function sourceTooltip(row) {
 // Kaynakta bulunmayan (tahmini) değerler soluk, ≈ işaretli ve açıklamalı gösterilir.
 // Sıralama ve CSV ham sayıyı kullandığı için işaret yalnızca görüntüdedir.
 function renderCell(row, key, isFavTable = false) {
-  const html = renderCellContent(row, key, isFavTable);
+  const html = renderCellContent(row, key, isFavTable).replace(/<td /, `<td data-col="${key}" `);
   if (!EVLib.isEstimated(row, key)) return html;
   return html.replace(
-    /<td class="([^"]*)">/,
-    `<td class="$1 opacity-60" title="Tahmini değer — kaynakta bulunamadı"><span class="text-slate-400 mr-0.5">≈</span>`
+    /<td data-col="([^"]*)" class="([^"]*)">/,
+    `<td data-col="$1" class="$2 opacity-60" title="Tahmini değer — kaynakta bulunamadı"><span class="text-slate-400 mr-0.5">≈</span>`
   );
 }
 
@@ -539,42 +544,71 @@ function reorderIdList(list, draggedId, targetId, insertAfter) {
 // =========================================================================
 // 6. TABLO FİLTRELEME, SIRALAMA, SÜRÜKLE-BIRAK & ÇİZİM MOTORU
 // =========================================================================
+function activeFilterCount() {
+  return Object.entries(state.colFilters).filter(([k, v]) => v && state.visibleColumns.includes(k)).length;
+}
+
 function renderDynamicBrandFilters(activeCars) {
   const container = document.getElementById("dynamicBrandFilters");
   const brandCounts = {};
   activeCars.forEach((c) => {
     brandCounts[c.brand] = (brandCounts[c.brand] || 0) + 1;
   });
+  const brands = Object.keys(brandCounts).sort((a, b) => a.localeCompare(b, "tr"));
+  state.brandFilters = state.brandFilters.filter((b) => brandCounts[b]);
 
-  const brands = Object.keys(brandCounts);
-  if (state.brandFilter !== "ALL" && !brandCounts[state.brandFilter]) {
-    state.brandFilter = "ALL";
-  }
+  const sel = state.brandFilters;
+  const label = sel.length === 0 ? `Tüm markalar (${activeCars.length})` : sel.length <= 2 ? sel.join(", ") : `${sel.length} marka seçili`;
+  const wasOpen = !document.getElementById("brandMenu")?.classList.contains("hidden") && document.getElementById("brandMenu");
 
-  const allBtn = `
-    <button type="button" data-brand="ALL" class="brand-pill px-2.5 py-1.5 text-xs font-semibold rounded-xl transition ${
-      state.brandFilter === "ALL" ? "bg-indigo-600 text-white shadow-2xs" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-    }">Tümü (${activeCars.length})</button>`;
+  container.innerHTML = `
+    <div class="relative inline-block">
+      <button type="button" id="brandMenuBtn" class="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-xl border transition ${
+        sel.length ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+      }">
+        <span>Marka: ${escapeHtml(label)}</span><span class="text-[10px]">▼</span>
+      </button>
+      <div id="brandMenu" class="${wasOpen ? "" : "hidden"} absolute z-50 mt-1 w-64 max-h-80 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 text-sm">
+        <button type="button" data-brand-all class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 font-semibold ${sel.length === 0 ? "text-indigo-700" : "text-slate-700"}">
+          ${sel.length === 0 ? "✓ " : ""}Tüm markalar (${activeCars.length})
+        </button>
+        <div class="my-1 border-t border-slate-100"></div>
+        ${brands
+          .map(
+            (b) => `<label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 cursor-pointer">
+              <input type="checkbox" data-brand="${escapeHtml(b)}" ${sel.includes(b) ? "checked" : ""} class="rounded border-slate-300" />
+              <span class="flex-1">${escapeHtml(b)}</span><span class="text-xs text-slate-400">${brandCounts[b]}</span>
+            </label>`
+          )
+          .join("")}
+      </div>
+    </div>
+    ${activeFilterCount() ? `<button type="button" id="clearColFiltersBtn" class="px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Kolon filtrelerini temizle (${activeFilterCount()})</button>` : ""}`;
 
-  const pills = brands
-    .map((b) => {
-      const active = state.brandFilter === b;
-      return `
-        <button type="button" data-brand="${b}" class="brand-pill px-2.5 py-1.5 text-xs font-medium rounded-xl transition ${
-          active ? "bg-indigo-600 text-white font-semibold shadow-2xs" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-        }">${b} (${brandCounts[b]})</button>`;
-    })
-    .join("");
-
-  container.innerHTML = allBtn + pills;
-
-  container.querySelectorAll(".brand-pill").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.brandFilter = btn.getAttribute("data-brand");
-      renderAllTables();
-    });
+  document.getElementById("clearColFiltersBtn")?.addEventListener("click", () => {
+    state.colFilters = {};
+    renderAllTables();
   });
+  const menu = document.getElementById("brandMenu");
+  document.getElementById("brandMenuBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    menu.classList.toggle("hidden");
+  });
+  menu.addEventListener("click", (e) => e.stopPropagation());
+  menu.querySelector("[data-brand-all]").addEventListener("click", () => {
+    state.brandFilters = [];
+    renderAllTables();
+  });
+  menu.querySelectorAll("input[data-brand]").forEach((cb) =>
+    cb.addEventListener("change", () => {
+      const b = cb.getAttribute("data-brand");
+      state.brandFilters = cb.checked ? [...state.brandFilters, b] : state.brandFilters.filter((x) => x !== b);
+      renderAllTables();
+    })
+  );
 }
+
+document.addEventListener("click", () => document.getElementById("brandMenu")?.classList.add("hidden"));
 
 function sortCarList(cars, sortKey, sortDir) {
   if (!sortKey) return cars;
@@ -605,7 +639,12 @@ function getFilteredAndSortedCars() {
 
   const q = normalizeTr(state.tableFilter);
   let filtered = activeCars.filter((car) => {
-    if (state.brandFilter !== "ALL" && car.brand !== state.brandFilter) return false;
+    if (state.brandFilters.length && !state.brandFilters.includes(car.brand)) return false;
+    for (const [key, text] of Object.entries(state.colFilters)) {
+      if (!text || !state.visibleColumns.includes(key)) continue;
+      const def = COLUMN_DEFS.find((c) => c.key === key);
+      if (def && !EVLib.matchColumnFilter(car[key], text, def.type)) return false;
+    }
     if (!q) return true;
     const hay = normalizeTr(`${car.fullTitle} ${car.variant} ${car.arch} ${car.chem} ${car.drive} ${car.body} ${car.v2l}`);
     return hay.includes(q);
@@ -717,7 +756,7 @@ function bindRowInteractionsAndDragDrop(tbodyEl, isFavTable) {
   });
 }
 
-function renderTableHeader(theadEl, activeDefs, currentSortKey, currentSortDir, onSortClick) {
+function renderTableHeader(theadEl, activeDefs, currentSortKey, currentSortDir, onSortClick, withFilters = false) {
   theadEl.innerHTML = `<tr class="border-b border-slate-200 text-slate-700 text-xs font-semibold select-none">${activeDefs
     .map((col) => {
       const isSorted = currentSortKey === col.key;
@@ -730,18 +769,130 @@ function renderTableHeader(theadEl, activeDefs, currentSortKey, currentSortDir, 
       const align = col.align === "right" ? "justify-end text-right" : col.align === "center" ? "justify-center text-center" : "justify-start text-left";
 
       return `
-        <th data-key="${col.key}" class="sortable-th cursor-pointer hover:bg-slate-200/80 transition px-3 py-3 whitespace-nowrap ${bg} ${sticky}">
+        <th data-key="${col.key}" data-col="${col.key}" class="sortable-th ${sticky ? "" : "relative"} cursor-pointer hover:bg-slate-200/80 transition px-3 py-3 whitespace-nowrap ${bg} ${sticky}">
           <div class="flex items-center gap-1.5 ${align}">
             <span>${col.headerHTML}</span>
             <span class="${iconCls} text-[10px]">${icon}</span>
           </div>
+          <span class="col-resizer" data-resize="${col.key}" title="Genişliği değiştirmek için sürükleyin (çift tık: sıfırla)"></span>
         </th>`;
     })
-    .join("")}</tr>`;
+    .join("")}</tr>${withFilters ? renderFilterRow(activeDefs) : ""}`;
 
   theadEl.querySelectorAll(".sortable-th").forEach((th) => {
     th.addEventListener("click", () => onSortClick(th.getAttribute("data-key")));
   });
+  bindColumnResizers(theadEl);
+  if (withFilters) bindFilterRow(theadEl);
+}
+
+// ---- Kolon filtreleri (ana tablo) ----
+const FILTER_PLACEHOLDER = { number: "örn. >400", boolean: "var / yok", string: "içerir…" };
+
+function renderFilterRow(activeDefs) {
+  return `<tr class="filter-row border-b border-slate-200">${activeDefs
+    .map((col) => {
+      let sticky = "";
+      if (col.key === "fullTitle") sticky = "sticky-col-1";
+      if (col.key === "variant") sticky = "sticky-col-2 sticky-shadow";
+      const val = state.colFilters[col.key] || "";
+      return `<th data-col="${col.key}" class="px-1.5 py-1 bg-slate-50 ${sticky}">
+        <input type="text" data-filter="${col.key}" value="${escapeHtml(val)}" placeholder="${FILTER_PLACEHOLDER[col.type] || "içerir…"}"
+          title="${col.type === "number" ? "Sayı filtresi: >400, >=400, <40.000, 300-500 veya tam değer" : col.type === "boolean" ? "var / yok" : "Bu metni içerenler"}"
+          class="w-full min-w-0 px-2 py-1 text-[11px] font-normal border rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-400 ${
+            val ? "border-indigo-400 bg-indigo-50" : "border-slate-200 bg-white"
+          }" />
+      </th>`;
+    })
+    .join("")}</tr>`;
+}
+
+let filterTimer = null;
+function bindFilterRow(theadEl) {
+  theadEl.querySelectorAll("input[data-filter]").forEach((inp) => {
+    inp.addEventListener("click", (e) => e.stopPropagation());
+    inp.addEventListener("input", () => {
+      const key = inp.getAttribute("data-filter");
+      if (inp.value.trim()) state.colFilters[key] = inp.value;
+      else delete state.colFilters[key];
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(() => {
+        const pos = inp.selectionStart;
+        renderAllTables();
+        const again = document.querySelector(`#evTableHead input[data-filter="${key}"]`);
+        if (again) {
+          again.focus();
+          again.setSelectionRange(pos, pos);
+        }
+      }, 200);
+    });
+  });
+}
+
+// ---- Kolon genişliği (iki tablo ortak, kalıcı) ----
+
+function loadColWidths() {
+  try {
+    const o = JSON.parse(localStorage.getItem(COLWIDTH_LS_KEY) || "{}");
+    return o && typeof o === "object" && !Array.isArray(o) ? o : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function applyColWidths() {
+  let el = document.getElementById("colWidthStyle");
+  if (!el) {
+    el = document.createElement("style");
+    el.id = "colWidthStyle";
+    document.head.appendChild(el);
+  }
+  const rules = Object.entries(state.colWidths)
+    .filter(([k, w]) => /^[A-Za-z0-9_]+$/.test(k) && Number.isFinite(w))
+    .map(
+      ([k, w]) =>
+        `#evTable [data-col="${k}"], #favTable [data-col="${k}"] { width:${w}px; min-width:${w}px; max-width:${w}px; overflow:hidden; text-overflow:ellipsis; }`
+    );
+  if (Number.isFinite(state.colWidths.fullTitle)) rules.push(`.sticky-col-2 { left: ${state.colWidths.fullTitle}px; }`);
+  el.textContent = rules.join("\n");
+}
+
+function bindColumnResizers(theadEl) {
+  theadEl.querySelectorAll(".col-resizer").forEach((h) => {
+    h.addEventListener("click", (e) => e.stopPropagation());
+    h.addEventListener("dblclick", (e) => {
+      e.stopPropagation();
+      delete state.colWidths[h.dataset.resize];
+      saveColWidths();
+    });
+    h.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const key = h.dataset.resize;
+      const startX = e.clientX;
+      const startW = h.parentElement.getBoundingClientRect().width;
+      document.body.classList.add("col-resizing");
+      const move = (ev) => {
+        state.colWidths[key] = Math.max(48, Math.round(startW + ev.clientX - startX));
+        applyColWidths();
+      };
+      const up = () => {
+        document.removeEventListener("mousemove", move);
+        document.removeEventListener("mouseup", up);
+        document.body.classList.remove("col-resizing");
+        saveColWidths();
+      };
+      document.addEventListener("mousemove", move);
+      document.addEventListener("mouseup", up);
+    });
+  });
+}
+
+function saveColWidths() {
+  applyColWidths();
+  try {
+    localStorage.setItem(COLWIDTH_LS_KEY, JSON.stringify(state.colWidths));
+  } catch (e) {}
 }
 
 function renderFavoritesTable(activeDefs) {
@@ -813,7 +964,8 @@ function renderAllTables() {
       state.sortDir = "asc";
     }
     renderAllTables();
-  });
+  }, true);
+  applyColWidths();
 
   const { filtered } = getFilteredAndSortedCars();
 
@@ -1136,7 +1288,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("resetDefaultCarsBtn").addEventListener("click", () => {
     state.selectedCarIds = ensureCurrentCarTop(FULL_CATALOG.filter((c) => c.default).map((c) => c.id));
-    state.brandFilter = "ALL";
+    state.brandFilters = [];
+    state.colFilters = {};
     state.sortKey = null;
     persistState();
     renderAllTables();

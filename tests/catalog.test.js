@@ -279,3 +279,30 @@ test("enrichCarFinancials matches Gemini table for MG4 (55.51 / 25 / 20)", () =>
   assert.equal(r.deNetEur, 33605);
   assert.equal(r.finalTry, 2798124);
 });
+
+test("matchColumnFilter: numeric comparisons, ranges and Turkish number formats", () => {
+  const m = EVLib.matchColumnFilter;
+  assert.equal(m(450, ">400", "number"), true);
+  assert.equal(m(400, ">400", "number"), false);
+  assert.equal(m(400, ">=400", "number"), true);
+  assert.equal(m(39990, "<40.000", "number"), true);
+  assert.equal(m(5.6, "<=5,6", "number"), true);
+  assert.equal(m(350, "300-500", "number"), true);
+  assert.equal(m(550, "300 - 500", "number"), false);
+  assert.equal(m(435, "435", "number"), true);
+  assert.equal(m(435, "43", "number"), false);
+  assert.equal(m(undefined, ">1", "number"), false);
+  assert.equal(m(435, "", "number"), true);
+  assert.equal(m(435, "abc", "number"), true, "unparseable filter is ignored");
+});
+
+test("matchColumnFilter: text contains (Turkish case) and yes/no for booleans", () => {
+  const m = EVLib.matchColumnFilter;
+  assert.equal(m("İç Mekân AWD", "awd", "string"), true);
+  assert.equal(m("İç Mekân", "iç", "string"), true);
+  assert.equal(m("RWD", "awd", "string"), false);
+  assert.equal(m(true, "var", "boolean"), true);
+  assert.equal(m(false, "var", "boolean"), false);
+  assert.equal(m(false, "yok", "boolean"), true);
+  assert.equal(m(true, "evet", "boolean"), true);
+});

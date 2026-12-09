@@ -197,7 +197,54 @@
     return errs;
   }
 
-  const api = { validateRecord, mergeCatalog, addNewDefaults, formatSalesPeriod, currentYearMonth, upsertPreset, removePreset, parsePresets, buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
+  // ---- Kolon filtreleri ----
+  // "40.000" → 40000, "5,6" → 5.6, "1.5" → 1.5 (nokta + tam 3 hane = binlik ayırıcı).
+  function parseTrNumber(s) {
+    let t = String(s).replace(/\s/g, "");
+    if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+    if (!/^-?\d+(\.\d+)?$/.test(t)) return NaN;
+    return Number(t);
+  }
+
+  const trLower = (s) => String(s).toLocaleLowerCase("tr-TR");
+
+  // Bir hücre değerinin kolon filtresine uyup uymadığı.
+  // Sayı: ">400", ">=400", "<40.000", "300-500", "435" (eşit). Metin: içerir. Evet/hayır: "var"/"yok".
+  function matchColumnFilter(value, filterText, type) {
+    const f = String(filterText || "").trim();
+    if (!f) return true;
+    if (type === "boolean") {
+      const yes = /^(var|evet|e|1|true|✓)$/i.test(f);
+      const no = /^(yok|hayır|hayir|h|0|false|✗)$/i.test(f);
+      if (!yes && !no) return true;
+      return Boolean(value) === yes;
+    }
+    if (type === "number") {
+      const range = f.match(/^(.+?)\s*-\s*(.+)$/);
+      const cmp = f.match(/^(>=|<=|>|<|=)\s*(.+)$/);
+      const v = Number(value);
+      let ok;
+      if (cmp) {
+        const n = parseTrNumber(cmp[2]);
+        if (isNaN(n)) return true;
+        if (value === undefined || value === null || isNaN(v)) return false;
+        ok = { ">": v > n, ">=": v >= n, "<": v < n, "<=": v <= n, "=": v === n }[cmp[1]];
+      } else if (range && !isNaN(parseTrNumber(range[1])) && !isNaN(parseTrNumber(range[2]))) {
+        if (value === undefined || value === null || isNaN(v)) return false;
+        ok = v >= parseTrNumber(range[1]) && v <= parseTrNumber(range[2]);
+      } else {
+        const n = parseTrNumber(f);
+        if (isNaN(n)) return true;
+        if (value === undefined || value === null || isNaN(v)) return false;
+        ok = v === n;
+      }
+      return ok;
+    }
+    return trLower(value ?? "").includes(trLower(f));
+  }
+
+  const api = { matchColumnFilter, parseTrNumber, validateRecord, mergeCatalog, addNewDefaults, formatSalesPeriod, currentYearMonth, upsertPreset, removePreset, parsePresets, buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EVLib = api;
 })(typeof window !== "undefined" ? window : globalThis);

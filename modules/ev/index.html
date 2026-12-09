@@ -17,6 +17,10 @@
     .sticky-col-1 { position: sticky; left: 0; z-index: 20; }
     .sticky-col-2 { position: sticky; left: 138px; z-index: 20; }
     thead .sticky-col-1, thead .sticky-col-2 { z-index: 30; }
+    /* Kolon genişliği tutamacı */
+    .col-resizer { position: absolute; top: 0; right: 0; width: 7px; height: 100%; cursor: col-resize; z-index: 5; }
+    .col-resizer:hover, body.col-resizing .col-resizer { background: rgba(99, 102, 241, 0.35); }
+    body.col-resizing { cursor: col-resize; user-select: none; }
     .sticky-shadow::after {
       content: ""; position: absolute; top: 0; right: -8px; bottom: 0; width: 8px;
       pointer-events: none; background: linear-gradient(to right, rgba(15, 23, 42, 0.06), transparent);
@@ -147,7 +151,7 @@
         </div>
 
         <!-- Dinamik Marka Filtre Hapları (Tablodaki markalara göre otomatik oluşur) -->
-        <div class="flex flex-wrap items-center gap-1.5" id="dynamicBrandFilters"></div>
+        <div class="flex flex-wrap items-center gap-2" id="dynamicBrandFilters"></div>
       </div>
 
       <!-- Gelişmiş Kolon Özelleştirme Paneli -->
