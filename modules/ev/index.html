@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EV-Database Tam Kapsamlı Elektrikli Araç Karşılaştırma & Analiz Platformu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .custom-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .sticky-col-1 { position: sticky; left: 0; z-index: 20; }
+    .sticky-col-2 { position: sticky; left: 138px; z-index: 20; }
+    thead .sticky-col-1, thead .sticky-col-2 { z-index: 30; }
+    .sticky-shadow::after {
+      content: ""; position: absolute; top: 0; right: -8px; bottom: 0; width: 8px;
+      pointer-events: none; background: linear-gradient(to right, rgba(15, 23, 42, 0.06), transparent);
+    }
+    .drag-handle { cursor: grab; touch-action: none; }
+    .drag-handle:active { cursor: grabbing; }
+    tr.dragging-row { opacity: 0.45; background-color: #eef2ff !important; }
+    tr.drag-over-top { box-shadow: inset 0 2px 0 0 #4f46e5; }
+    tr.drag-over-bottom { box-shadow: inset 0 -2px 0 0 #4f46e5; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <div class="w-[96vw] md:w-[88vw] lg:w-[80vw] max-w-[80vw] mx-auto px-2 sm:px-4 py-5 sm:py-8">
+
+    <!-- Üst Başlık ve Dinamik Kur/Vergi Simülatörü -->
+    <header class="w-full mb-5 bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+            <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+            EV-Database Tam Katalog (100+ Araç) &bull; 56 Teknik Kolon &bull; Dinamik Vergi Hesaplayıcı
+          </div>
+          <h1 class="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">
+            EV-Database Elektrikli Araç Karşılaştırma Platformu
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Katalogdan dilediğiniz aracı arayıp tabloya ekleyin, 56 EV-Database teknik kolonunu özelleştirin ve kur/ÖTV/KDV oranlarını canlı simüle edin.
+          </p>
+        </div>
+
+        <!-- Dinamik Kur ve Vergi Oranları Kontrol Kutusu -->
+        <div class="flex flex-wrap items-center gap-2.5 bg-slate-50 border border-slate-200/90 p-3 rounded-xl">
+          <div class="flex flex-col">
+            <label for="eurRateInput" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">1 EUR Kuru (TL)</label>
+            <input type="number" id="eurRateInput" step="0.01" min="1" value="55.51" class="mt-0.5 w-24 px-2.5 py-1 text-xs font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <div class="flex flex-col">
+            <label for="otvRateInput" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">ÖTV (%)</label>
+            <input type="number" id="otvRateInput" step="1" min="0" max="300" value="25" class="mt-0.5 w-20 px-2.5 py-1 text-xs font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <div class="flex flex-col">
+            <label for="kdvRateInput" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">KDV (%)</label>
+            <input type="number" id="kdvRateInput" step="1" min="0" max="100" value="20" class="mt-0.5 w-20 px-2.5 py-1 text-xs font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <div class="h-8 w-px bg-slate-200 hidden sm:block mx-0.5"></div>
+          <div class="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs">
+            <span class="text-slate-400 block text-[10px]">Tablodaki Araç</span>
+            <span id="visibleCount" class="font-bold text-slate-900">29 / 102</span>
+          </div>
+          <div class="bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-1.5 text-xs">
+            <span class="text-indigo-600 block text-[10px]">Aktif Kolon</span>
+            <span id="activeColCount" class="font-bold text-indigo-950">13 / 56</span>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 text-xs">
+            <span class="text-amber-700 block text-[10px]">Favori Araç</span>
+            <span id="favCountBadge" class="font-bold text-amber-950">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. BÖLÜM: Katalogda Ara & Tabloya Ekle -->
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col lg:flex-row gap-2.5 items-stretch lg:items-center">
+        <div id="catalogSearchWrapper" class="relative flex-1 max-w-2xl">
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <svg class="w-4 h-4 text-indigo-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+              </svg>
+              <input
+                type="text"
+                id="catalogSearchInput"
+                autocomplete="off"
+                placeholder="Katalogda ara ve tabloya ekle (Taycan, ID.7, EX30…)"
+                class="w-full pl-10 pr-3 py-2 text-xs sm:text-sm bg-indigo-50/40 border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:bg-white transition"
+              />
+            </div>
+            <button type="button" id="browseCatalogBtn" class="shrink-0 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition">
+              Kataloğa Göz At
+            </button>
+          </div>
+          <div id="catalogDropdown" class="hidden absolute left-0 right-0 mt-1.5 z-50 max-h-96 overflow-y-auto custom-scrollbar bg-white border border-slate-200 rounded-xl shadow-lg divide-y divide-slate-100"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="loadAllCatalogBtn" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Tümünü Yükle (<span id="totalCatalogCount">0</span>)
+          </button>
+          <button type="button" id="resetDefaultCarsBtn" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Varsayılan Listeye Dön (29)
+          </button>
+          <button type="button" id="exportCsvBtn" class="px-3 py-2 text-xs font-semibold rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition">
+            CSV İndir
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. BÖLÜM: Tablo İçi Filtre & Kolon Yöneticisi Butonu -->
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+        <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+          <!-- Aktif Tablo İçi Arama -->
+          <div class="relative flex-1 max-w-md">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+            </svg>
+            <input
+              type="text"
+              id="tableFilterInput"
+              placeholder="Tablodaki araçlar içinde filtrele (800V, LFP, AWD, SUV, V2L...)"
+              class="w-full pl-10 pr-8 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:bg-white transition"
+            />
+            <button id="clearTableFilterBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+              ✕
+            </button>
+          </div>
+
+          <!-- Kolonları Özelleştir Butonu -->
+          <button
+            type="button"
+            id="toggleColumnModalBtn"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-indigo-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z" />
+            </svg>
+            <span>EV-Database Kolonları Özelleştir</span>
+            <span id="badgeColCount" class="px-2 py-0.5 text-[11px] rounded-full bg-indigo-500 text-white font-bold">13</span>
+          </button>
+        </div>
+
+        <!-- Dinamik Marka Filtre Hapları (Tablodaki markalara göre otomatik oluşur) -->
+        <div class="flex flex-wrap items-center gap-1.5" id="dynamicBrandFilters"></div>
+      </div>
+
+      <!-- Gelişmiş Kolon Özelleştirme Paneli -->
+      <div id="columnCustomizerPanel" class="hidden mt-5 pt-5 border-t border-slate-200/90">
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
+          <!-- Panel Üst Satır -->
+          <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">
+                EV-Database Tam Teknik Özellik & Kolon Yöneticisi (56 Kolon)
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                8 kategori altındaki tüm EV-Database verilerini arayabilir, tek tıkla kategori seçebilir ve hazır şablonları uygulayabilirsiniz.
+              </p>
+            </div>
+
+            <!-- Hazır Şablonlar (Presets) -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-preset="default" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 transition">
+                Varsayılan
+              </button>
+              <button type="button" data-preset="roadtrip" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 transition">
+                Uzun Yol & Şarj
+              </button>
+              <button type="button" data-preset="battery" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 transition">
+                Batarya & Tüketim
+              </button>
+              <button type="button" data-preset="family" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 transition">
+                Boyut & Aile
+              </button>
+              <button type="button" data-preset="evdbFull" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 transition">
+                EVDB Tam Teknik
+              </button>
+              <button type="button" data-preset="all" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                Tümünü Seç (56)
+              </button>
+              <button type="button" id="closeColumnPanelBtn" class="ml-1 p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200/60" title="Kapat">
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <!-- Kolon Arama ve Aktif Kolon Sıralama Çubuğu -->
+          <div class="mt-3.5 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+            <div class="relative max-w-sm flex-1">
+              <input
+                type="text"
+                id="columnSearchInput"
+                placeholder="Kolon adı ara (Örn: -10°C, V2L, Tork, Çeki, LFP, Ön Isıtma...)"
+                class="w-full pl-3.5 pr-8 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+              />
+              <button type="button" id="clearColSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">✕</button>
+            </div>
+            <div class="text-xs text-slate-500">
+              İpucu: Her kategorinin sağ üstündeki <strong class="text-indigo-700">"Tümü / Temizle"</strong> bağlantısıyla toplu seçim yapabilirsiniz.
+            </div>
+          </div>
+
+          <!-- 8 Kategori Grid -->
+          <div id="columnCategoriesGrid" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <!-- JS ile doldurulacak -->
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- FAVORİLER TABLOSU (Favori işaretlenen araçlar burada aynı kolonlarla listelenir) -->
+    <section id="favoritesSection" class="w-full mb-6 bg-white border-2 border-amber-300/80 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-4 py-3 bg-gradient-to-r from-amber-50 via-amber-50/70 to-white border-b border-amber-200/80 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-amber-400/20 text-amber-600 text-base">★</span>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">Favoriler</h2>
+              <span id="favSectionCount" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-900 border border-amber-300">0 Araç</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Favoriye eklediğiniz araçları kendi aralarında kolonlara göre sıralayabilir veya sürükle-bırak ile dizebilirsiniz.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <button type="button" id="pinCurrentFavBtn" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 font-semibold transition">
+            Mevcut Aracımı En Üste Al
+          </button>
+          <button type="button" id="resetFavSortBtn" class="text-amber-800 hover:underline font-semibold">Manuel Sıralamaya Dön</button>
+          <span id="favSortLabel" class="font-semibold text-amber-900 bg-amber-100/80 px-2.5 py-1 rounded-lg">Sıralama: Manuel (Sürükle-Bırak)</span>
+        </div>
+      </div>
+
+      <div id="favTableWrapper" class="hidden w-full overflow-x-auto custom-scrollbar relative">
+        <table class="w-full text-left border-collapse" id="favTable">
+          <thead id="favTableHead"></thead>
+          <tbody id="favTableBody" class="divide-y divide-slate-100 text-xs sm:text-[13px]"></tbody>
+        </table>
+      </div>
+
+      <div id="favEmptyState" class="py-7 px-4 text-center bg-amber-50/20">
+        <p class="text-slate-600 font-medium text-xs sm:text-sm">Henüz favori araç eklemediniz.</p>
+        <p class="text-slate-400 text-xs mt-0.5">Aşağıdaki listede araçların solundaki <span class="text-amber-500 font-bold">☆</span> yıldız simgesine tıklayarak favorilerinize ekleyebilirsiniz.</p>
+      </div>
+    </section>
+
+    <!-- Ana Karşılaştırma Tablosu -->
+    <div class="w-full bg-white border border-slate-200/90 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div class="flex flex-wrap items-center gap-3">
+          <span>Sıralamak için kolon başlığına tıklayın veya satır başındaki <strong class="text-slate-700">⋮⋮</strong> tutamacıyla sürükleyip bırakın.</span>
+          <button type="button" id="pinCurrentMainBtn" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 font-semibold transition">
+            Mevcut Aracımı En Üste Al
+          </button>
+          <button type="button" id="resetSortBtn" class="text-indigo-600 hover:underline font-semibold">Manuel Sıralamaya Dön</button>
+        </div>
+        <span id="activeSortLabel" class="font-semibold text-indigo-700">Sıralama: Manuel (Sürükle-Bırak)</span>
+      </div>
+
+      <div class="w-full overflow-x-auto custom-scrollbar relative">
+        <table class="w-full text-left border-collapse" id="evTable">
+          <thead id="evTableHead"></thead>
+          <tbody id="evTableBody" class="divide-y divide-slate-100 text-xs sm:text-[13px]"></tbody>
+        </table>
+      </div>
+
+      <!-- Boş Durum -->
+      <div id="emptyState" class="hidden py-12 px-4 text-center">
+        <p class="text-slate-700 font-semibold text-sm">Tabloda gösterilecek araç bulunamadı.</p>
+        <p class="text-slate-400 text-xs mt-1">Yukarıdaki "EV-Database Katalogda Ara" kutusundan araç ekleyebilir veya filtreleri temizleyebilirsiniz.</p>
+      </div>
+    </div>
+
+    <!-- Teknik Açıklamalar -->
+    <footer class="w-full mt-6 bg-white border border-slate-200/80 rounded-2xl p-5 text-xs text-slate-600 space-y-2 shadow-sm">
+      <h2 class="text-sm font-semibold text-slate-800">EV-Database Metodolojisi & Hesaplama Notları</h2>
+      <ul class="list-disc pl-5 space-y-1 leading-relaxed">
+        <li><strong>Canlı Vergi & Kur Motoru:</strong> Üst sağdaki kutulardan <strong>EUR/TL kurunu</strong>, <strong>ÖTV (%)</strong> ve <strong>KDV (%)</strong> oranlarını değiştirdiğinizde tüm tablodaki Türkiye fiyatları ve kilometre başına maliyetler anında yeniden hesaplanır.</li>
+        <li><strong>EVDB Gerçek Menzil Kırılımları:</strong> Soğuk hava (-10°C, ısıtma açık) ve ılıman hava (23°C, klima kapalı) şehir içi, otoyol (110 km/s) ve karma tüketim/menzil verileri EV-Database.org standartlarına göre hesaplanmıştır.</li>
+        <li><strong>15 Dk Şarj & 1-Stop Menzili:</strong> %10 batarya seviyesinden 15 dakikalık hızlı şarjla kazanılan otoyol menzili ile %100 dolu başlangıç + tek 15 dk şarj molasıyla ulaşılan toplam mesafeyi gösterir.</li>
+      </ul>
+    </footer>
+  </div>
+
+  <script src="data/ev-catalog.js"></script>
+  <script src="lib.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
