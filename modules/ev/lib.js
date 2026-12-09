@@ -146,7 +146,33 @@
       .map((p) => ({ name: p.name, cols: p.cols.filter((k) => validKeys.has(k)) }));
   }
 
-  const api = { formatSalesPeriod, currentYearMonth, upsertPreset, removePreset, parsePresets, buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
+  // ---- Araştırma ek dosyalarının birleştirilmesi ----
+  // extra: aynı id'li kaydın yerini alır, yeni id'ler sona eklenir.
+  // availability: kayıtta availFrom yoksa satış dönemi ve kaynağı uygulanır.
+  function mergeCatalog(base, extra, availability) {
+    const byId = new Map(base.map((c) => [c.id, c]));
+    const order = base.map((c) => c.id);
+    for (const c of extra || []) {
+      if (!byId.has(c.id)) order.push(c.id);
+      byId.set(c.id, c);
+    }
+    return order.map((id) => {
+      const car = byId.get(id);
+      const a = availability && availability[id];
+      if (!a || car.availFrom) return car;
+      return { ...car, availFrom: a.availFrom, availTo: a.availTo ?? null, src: [...(car.src || []), ...(a.src || [])] };
+    });
+  }
+
+  // Görülmemiş (id > seenMaxId) varsayılan araçları kullanıcının listesine bir kez ekler.
+  function addNewDefaults(savedIds, catalog, seenMaxId) {
+    const have = new Set(savedIds);
+    const added = catalog.filter((c) => c.default && c.id > seenMaxId && !have.has(c.id)).map((c) => c.id);
+    const seen = catalog.reduce((m, c) => Math.max(m, c.id), seenMaxId);
+    return { ids: [...savedIds, ...added], seen };
+  }
+
+  const api = { mergeCatalog, addNewDefaults, formatSalesPeriod, currentYearMonth, upsertPreset, removePreset, parsePresets, buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EVLib = api;
 })(typeof window !== "undefined" ? window : globalThis);

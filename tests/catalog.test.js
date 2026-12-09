@@ -141,6 +141,54 @@ test("missing availFrom marks salesPeriod estimated and sorts last", () => {
   assert.equal(car.salesSortKey, "9999-99");
 });
 
+test("mergeCatalog replaces same id and appends new", () => {
+  const base = [{ id: 0, model: "A" }, { id: 1, model: "B" }];
+  const merged = EVLib.mergeCatalog(base, [{ id: 1, model: "B2" }, { id: 200, model: "N" }], {});
+  assert.deepEqual(merged.map((c) => `${c.id}:${c.model}`), ["0:A", "1:B2", "200:N"]);
+});
+
+test("mergeCatalog applies availability only when record lacks availFrom", () => {
+  const base = [
+    { id: 0, availFrom: "2022-09", src: [{ name: "x", url: "https://x" }] },
+    { id: 1, src: [{ name: "y", url: "https://y" }] }
+  ];
+  const avail = {
+    0: { availFrom: "2020-01", availTo: null, src: [{ name: "a", url: "https://a" }] },
+    1: { availFrom: "2024-05", availTo: "2026-01", src: [{ name: "b", url: "https://b" }] }
+  };
+  const [c0, c1] = EVLib.mergeCatalog(base, [], avail);
+  assert.equal(c0.availFrom, "2022-09");
+  assert.equal(c1.availFrom, "2024-05");
+  assert.equal(c1.availTo, "2026-01");
+  assert.deepEqual(c1.src.map((s) => s.name), ["y", "b"]);
+});
+
+test("addNewDefaults appends unseen defaults once", () => {
+  const catalog = [{ id: 0, default: true }, { id: 5 }, { id: 200, default: true }, { id: 201, default: true }];
+  const first = EVLib.addNewDefaults([0], catalog, 101);
+  assert.deepEqual(first.ids, [0, 200, 201]);
+  assert.equal(first.seen, 201);
+  const userRemoved = first.ids.filter((id) => id !== 200);
+  const second = EVLib.addNewDefaults(userRemoved, catalog, first.seen);
+  assert.deepEqual(second.ids, [0, 201]);
+});
+
+test("extra ids stay within their ranges", () => {
+  const load = (file, key) => {
+    const sb = { window: {} };
+    vm.runInNewContext(fs.readFileSync(path.join(EV_DIR, "data", file), "utf8"), sb);
+    return JSON.parse(JSON.stringify(sb.window[key] || []));
+  };
+  const premium = load("ev-research-premium.js", "EV_EXTRA");
+  const cn = load("ev-research-cn.js", "EV_EXTRA");
+  const premiumBrands = new Set(["Audi", "BMW", "Mercedes", "Volvo"]);
+  const cnBrands = new Set(["BYD", "MG"]);
+  for (const c of premium) assert.ok((c.id >= 200 && c.id <= 299) || (c.id <= 101 && premiumBrands.has(c.brand)), `premium id ${c.id}`);
+  for (const c of cn) assert.ok((c.id >= 300 && c.id <= 399) || (c.id >= 1 && c.id <= 101 && cnBrands.has(c.brand)), `cn id ${c.id}`);
+  const ids = [...premium, ...cn].map((c) => c.id);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
 test("phase-1 cars (id 0..28) have src[] non-empty and checked date", () => {
   for (const car of loadRawCatalog().filter((c) => c.id <= 28)) {
     assert.ok(Array.isArray(car.src) && car.src.length > 0, `id ${car.id} src`);

@@ -1,5 +1,9 @@
 // Katalog: ham veri data/ev-catalog.js, türetim lib.js
-const FULL_CATALOG = EVLib.buildCatalog(window.EV_CATALOG);
+// Ana katalog + araştırma ek dosyaları (data/ev-research-*.js, data/ev-availability.js)
+const FULL_CATALOG = EVLib.buildCatalog(
+  EVLib.mergeCatalog(window.EV_CATALOG, window.EV_EXTRA || [], window.EV_AVAILABILITY || {})
+);
+const DEFAULT_CAR_COUNT = FULL_CATALOG.filter((c) => c.default).length;
 
 // =========================================================================
 // 2. 56 KOLONLUK EV-DATABASE ÖZELLİK TANIMLARI
@@ -102,6 +106,8 @@ const PRESETS = {
   all: COLUMN_DEFS.map((c) => c.key)
 };
 
+const SEEN_LS_KEY = "evdb_platform_catalog_seen_v1";
+
 const LS_KEYS = {
   cols: "evdb_platform_cols_v5",
   cars: "evdb_platform_cars_v5",
@@ -145,6 +151,12 @@ function loadSavedState() {
       const parsedCars = JSON.parse(rawCars);
       if (Array.isArray(parsedCars) && parsedCars.length > 0) savedCarIds = parsedCars;
     }
+    // Yeni eklenen varsayılan araçları kayıtlı listeye bir kez ekle (çıkarılanlar geri gelmez).
+    const seenRaw = localStorage.getItem(SEEN_LS_KEY);
+    const seenMax = seenRaw === null ? (rawCars ? 101 : Infinity) : Number(seenRaw);
+    const merged = EVLib.addNewDefaults(savedCarIds, FULL_CATALOG, Number.isFinite(seenMax) ? seenMax : -1);
+    if (Number.isFinite(seenMax)) savedCarIds = merged.ids;
+    localStorage.setItem(SEEN_LS_KEY, String(merged.seen));
     const rawFavs = localStorage.getItem(LS_KEYS.favs);
     if (rawFavs) {
       const parsedFavs = JSON.parse(rawFavs);
@@ -990,6 +1002,7 @@ function exportCurrentTableToCsv() {
 // =========================================================================
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("totalCatalogCount").textContent = FULL_CATALOG.length;
+  document.getElementById("defaultCarCount").textContent = DEFAULT_CAR_COUNT;
 
   // Kur ve Vergi inputlarını yükle
   const eurInput = document.getElementById("eurRateInput");
