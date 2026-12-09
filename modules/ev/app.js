@@ -904,6 +904,67 @@ function renderColumnCustomizer() {
 }
 
 // =========================================================================
+// 7b. KULLANICI KOLON ŞABLONLARI
+// =========================================================================
+const PRESETS_LS_KEY = "evdb_platform_custom_presets_v1";
+
+function loadPresets() {
+  try {
+    return EVLib.parsePresets(localStorage.getItem(PRESETS_LS_KEY), new Set(COLUMN_DEFS.map((c) => c.key)));
+  } catch (e) {
+    return [];
+  }
+}
+
+function savePresets(list) {
+  try {
+    localStorage.setItem(PRESETS_LS_KEY, JSON.stringify(list));
+  } catch (e) {}
+}
+
+// Kolon listesini uygular; sabit iki kolon her zaman başta olur.
+function applyColumns(cols) {
+  const rest = cols.filter((k) => k !== "fullTitle" && k !== "variant");
+  state.visibleColumns = ["fullTitle", "variant", ...rest];
+  if (state.sortKey && !state.visibleColumns.includes(state.sortKey)) state.sortKey = null;
+  if (state.favSortKey && !state.visibleColumns.includes(state.favSortKey)) state.favSortKey = null;
+  persistState();
+  renderColumnCustomizer();
+  renderAllTables();
+}
+
+function renderCustomPresets() {
+  const box = document.getElementById("customPresets");
+  const list = loadPresets();
+  if (list.length === 0) {
+    box.innerHTML = `<span class="text-slate-400">Henüz kayıtlı şablonun yok.</span>`;
+    return;
+  }
+  box.innerHTML = list
+    .map(
+      (p, i) => `
+      <span class="inline-flex items-center rounded-lg border border-emerald-300 bg-emerald-50 overflow-hidden">
+        <button type="button" data-preset-idx="${i}" class="apply-custom-preset px-2.5 py-1.5 font-semibold text-emerald-900 hover:bg-emerald-100">${escapeHtml(p.name)} <span class="text-emerald-600 font-normal">(${p.cols.length})</span></button>
+        <button type="button" data-preset-idx="${i}" title="Şablonu sil" class="delete-custom-preset px-1.5 py-1.5 text-emerald-500 hover:text-rose-600 hover:bg-rose-50">✕</button>
+      </span>`
+    )
+    .join("");
+  box.querySelectorAll(".apply-custom-preset").forEach((b) =>
+    b.addEventListener("click", () => applyColumns(list[Number(b.dataset.presetIdx)].cols))
+  );
+  box.querySelectorAll(".delete-custom-preset").forEach((b) =>
+    b.addEventListener("click", () => {
+      savePresets(EVLib.removePreset(list, list[Number(b.dataset.presetIdx)].name));
+      renderCustomPresets();
+    })
+  );
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+}
+
+// =========================================================================
 // 8. CSV DIŞA AKTARMA
 // =========================================================================
 function exportCurrentTableToCsv() {
@@ -1012,16 +1073,24 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".preset-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const p = btn.getAttribute("data-preset");
-      if (PRESETS[p]) {
-        state.visibleColumns = [...PRESETS[p]];
-        if (state.sortKey && !state.visibleColumns.includes(state.sortKey)) state.sortKey = null;
-        if (state.favSortKey && !state.visibleColumns.includes(state.favSortKey)) state.favSortKey = null;
-        persistState();
-        renderColumnCustomizer();
-        renderAllTables();
-      }
+      if (PRESETS[p]) applyColumns(PRESETS[p]);
     });
   });
+
+  const presetNameInput = document.getElementById("presetNameInput");
+  const saveCurrentPreset = () => {
+    const name = presetNameInput.value.trim();
+    if (!name) {
+      presetNameInput.focus();
+      return;
+    }
+    savePresets(EVLib.upsertPreset(loadPresets(), name, state.visibleColumns));
+    presetNameInput.value = "";
+    renderCustomPresets();
+  };
+  document.getElementById("savePresetBtn").addEventListener("click", saveCurrentPreset);
+  presetNameInput.addEventListener("keydown", (e) => e.key === "Enter" && saveCurrentPreset());
+  renderCustomPresets();
 
   const colSearchInput = document.getElementById("columnSearchInput");
   const clearColSearchBtn = document.getElementById("clearColSearchBtn");

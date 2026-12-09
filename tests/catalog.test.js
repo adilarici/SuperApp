@@ -91,6 +91,31 @@ test("estMark returns ≈ only for estimated fields (catalog dropdown)", () => {
   assert.equal(EVLib.estMark(car, "deGross"), "");
 });
 
+test("upsertPreset adds then replaces by name", () => {
+  let list = EVLib.upsertPreset([], "Uzun yol", ["wltp"]);
+  list = EVLib.upsertPreset(list, "Aile", ["trunk"]);
+  list = EVLib.upsertPreset(list, " Uzun yol ", ["evdbRange", "dcMax"]);
+  assert.equal(list.length, 2);
+  assert.deepEqual(list[0], { name: "Uzun yol", cols: ["evdbRange", "dcMax"] });
+});
+
+test("upsertPreset rejects blank name", () => {
+  assert.throws(() => EVLib.upsertPreset([], "   ", ["wltp"]));
+});
+
+test("removePreset drops by name", () => {
+  const list = [{ name: "A", cols: [] }, { name: "B", cols: [] }];
+  assert.deepEqual(EVLib.removePreset(list, "A").map((p) => p.name), ["B"]);
+});
+
+test("parsePresets tolerates garbage and drops unknown column keys", () => {
+  const keys = new Set(["wltp"]);
+  assert.deepEqual(EVLib.parsePresets("{bozuk", keys), []);
+  assert.deepEqual(EVLib.parsePresets(null, keys), []);
+  assert.deepEqual(EVLib.parsePresets('{"a":1}', keys), []);
+  assert.deepEqual(EVLib.parsePresets('[{"name":"A","cols":["wltp","yok"]},{"x":1}]', keys), [{ name: "A", cols: ["wltp"] }]);
+});
+
 test("phase-1 cars (id 0..28) have src[] non-empty and checked date", () => {
   for (const car of loadRawCatalog().filter((c) => c.id <= 28)) {
     assert.ok(Array.isArray(car.src) && car.src.length > 0, `id ${car.id} src`);

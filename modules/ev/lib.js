@@ -99,7 +99,36 @@
     };
   }
 
-  const api = { buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
+  // ---- Kullanıcı kolon şablonları ----
+  function upsertPreset(list, name, cols) {
+    const n = String(name || "").trim();
+    if (!n) throw new Error("Şablon adı boş olamaz");
+    const entry = { name: n, cols: [...cols] };
+    const i = list.findIndex((p) => p.name === n);
+    if (i === -1) return [...list, entry];
+    const copy = [...list];
+    copy[i] = entry;
+    return copy;
+  }
+
+  function removePreset(list, name) {
+    return list.filter((p) => p.name !== name);
+  }
+
+  function parsePresets(raw, validKeys) {
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+    if (!Array.isArray(data)) return [];
+    return data
+      .filter((p) => p && typeof p.name === "string" && Array.isArray(p.cols))
+      .map((p) => ({ name: p.name, cols: p.cols.filter((k) => validKeys.has(k)) }));
+  }
+
+  const api = { upsertPreset, removePreset, parsePresets, buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EVLib = api;
 })(typeof window !== "undefined" ? window : globalThis);
