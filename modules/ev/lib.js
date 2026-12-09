@@ -13,9 +13,22 @@
   // Ham katalog kaydından tabloda kullanılan türetilmiş alanları üretir.
   // car.est: kaynakta bulunmayan (tahmini/türetilmiş) alan anahtarları.
   // Kimlik/meta alanları; bunların dışındaki her ham alan teknik veridir.
-  const META_KEYS = new Set(["id", "brand", "model", "variant", "default", "isCurrent", "src", "checked", "est", "onSale"]);
+  const META_KEYS = new Set(["id", "brand", "model", "variant", "default", "isCurrent", "src", "checked", "est", "onSale", "availFrom", "availTo"]);
 
-  function buildCatalog(raw) {
+  function currentYearMonth() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  // "YYYY-MM" → "MM/YYYY"
+  const ym = (s) => `${s.slice(5, 7)}/${s.slice(0, 4)}`;
+
+  function formatSalesPeriod(availFrom, availTo) {
+    if (!availFrom) return "Bilinmiyor";
+    return availTo ? `${ym(availFrom)} – ${ym(availTo)}` : `${ym(availFrom)}'dan beri`;
+  }
+
+  function buildCatalog(raw, today = currentYearMonth()) {
     return raw.map((car) => {
       const est = new Set(car.est || []);
       // Henüz araştırılmamış (kontrol tarihi olmayan) kayıtta tüm teknik alanlar tahminidir.
@@ -41,6 +54,11 @@
       out.acSpeedKmH = Math.round(car.evdbRange / (parseFloat(car.acTime) || 8));
       if (est.has("evdbRange") || est.has("dc10to80")) est.add("dcSpeedKmH");
       if (est.has("evdbRange") || est.has("acTime")) est.add("acSpeedKmH");
+
+      out.salesPeriod = formatSalesPeriod(car.availFrom, car.availTo);
+      out.salesSortKey = car.availFrom || "9999-99";
+      if (!car.availFrom) est.add("salesPeriod");
+      if (car.availTo && car.availTo < today) out.onSale = false;
 
       out.est = [...est];
       return out;
@@ -128,7 +146,7 @@
       .map((p) => ({ name: p.name, cols: p.cols.filter((k) => validKeys.has(k)) }));
   }
 
-  const api = { upsertPreset, removePreset, parsePresets, buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
+  const api = { formatSalesPeriod, currentYearMonth, upsertPreset, removePreset, parsePresets, buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EVLib = api;
 })(typeof window !== "undefined" ? window : globalThis);

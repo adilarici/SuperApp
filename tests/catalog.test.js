@@ -32,7 +32,7 @@ test("buildCatalog derives fullTitle = brand + model", () => {
 // Katalogdan bağımsız sabit test kaydı: kaynaklı ama hava kırılımları yok.
 function mg4Raw(overrides = {}) {
   const base = { ...loadRawCatalog().find((c) => c.id === 0), src: [{ name: "test", url: "https://example.org" }], checked: "2026-12-09", est: [] };
-  for (const k of ["coldCity", "coldHighway", "coldCombined", "mildCity", "mildHighway", "mildCombined"]) delete base[k];
+  for (const k of ["coldCity", "coldHighway", "coldCombined", "mildCity", "mildHighway", "mildCombined", "availFrom", "availTo"]) delete base[k];
   return { ...base, ...overrides };
 }
 
@@ -114,6 +114,31 @@ test("parsePresets tolerates garbage and drops unknown column keys", () => {
   assert.deepEqual(EVLib.parsePresets(null, keys), []);
   assert.deepEqual(EVLib.parsePresets('{"a":1}', keys), []);
   assert.deepEqual(EVLib.parsePresets('[{"name":"A","cols":["wltp","yok"]},{"x":1}]', keys), [{ name: "A", cols: ["wltp"] }]);
+});
+
+test("formatSalesPeriod formats open, closed and unknown periods", () => {
+  assert.equal(EVLib.formatSalesPeriod("2026-03", null), "03/2026'dan beri");
+  assert.equal(EVLib.formatSalesPeriod("2022-02", "2025-02"), "02/2022 – 02/2025");
+  assert.equal(EVLib.formatSalesPeriod(undefined), "Bilinmiyor");
+});
+
+test("past availTo derives onSale false", () => {
+  const [car] = EVLib.buildCatalog([mg4Raw({ onSale: undefined, availFrom: "2022-09", availTo: "2025-02" })], "2026-12");
+  assert.equal(car.onSale, false);
+  assert.equal(car.salesPeriod, "09/2022 – 02/2025");
+  assert.equal(car.salesSortKey, "2022-09");
+});
+
+test("availTo equal to current month is still on sale", () => {
+  const [car] = EVLib.buildCatalog([mg4Raw({ onSale: undefined, availFrom: "2024-01", availTo: "2026-12" })], "2026-12");
+  assert.notEqual(car.onSale, false);
+});
+
+test("missing availFrom marks salesPeriod estimated and sorts last", () => {
+  const [car] = EVLib.buildCatalog([mg4Raw()], "2026-12");
+  assert.ok(EVLib.isEstimated(car, "salesPeriod"));
+  assert.equal(car.salesPeriod, "Bilinmiyor");
+  assert.equal(car.salesSortKey, "9999-99");
 });
 
 test("phase-1 cars (id 0..28) have src[] non-empty and checked date", () => {

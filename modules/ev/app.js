@@ -10,6 +10,7 @@ const COLUMN_DEFS = [
   { key: "variant", label: "Varyant / Donanım", headerHTML: "Varyant / Donanım", category: "Sabit", type: "string", align: "left", locked: true },
 
   // 1. Fiyat & Vergi (8 Kolon)
+  { key: "salesPeriod", label: "Satış Dönemi (Almanya)", headerHTML: "Satış<br>Dönemi", category: "Fiyat & Vergi", type: "string", align: "center", sortKey: "salesSortKey" },
   { key: "deGross", label: "Almanya Brüt (€)", headerHTML: "Almanya Brüt<br><span class='text-[10px] font-normal text-slate-500'>(%19 MwSt)</span>", category: "Fiyat & Vergi", type: "number", align: "right" },
   { key: "deNetEur", label: "Almanya Vergisiz (€)", headerHTML: "Almanya<br>Vergisiz (€)", category: "Fiyat & Vergi", type: "number", align: "right" },
   { key: "deNetTry", label: "Almanya Vergisiz (TL)", headerHTML: "Almanya<br>Vergisiz (TL)", category: "Fiyat & Vergi", type: "number", align: "right" },
@@ -93,7 +94,7 @@ const COLUMN_DEFS = [
 
 // Hazır Şablonlar (Presets)
 const PRESETS = {
-  default: ["fullTitle", "variant", "deGross", "deNetEur", "deNetTry", "withOtvTry", "finalTry", "wltp", "pricePerKm", "charge15Min", "oneStopRange", "trunk", "frunk"],
+  default: ["fullTitle", "variant", "salesPeriod", "deGross", "deNetEur", "deNetTry", "withOtvTry", "finalTry", "wltp", "pricePerKm", "charge15Min", "oneStopRange", "trunk", "frunk"],
   roadtrip: ["fullTitle", "variant", "finalTry", "evdbRange", "coldHighway", "mildHighway", "batNet", "arch", "dcMax", "dcAvg", "dc10to80", "charge15Min", "oneStopRange", "roadtripScore", "precond"],
   battery: ["fullTitle", "variant", "finalTry", "batNet", "batGross", "chem", "arch", "consumption", "coldCons", "mildCons", "acMax", "v2l", "v2h", "heatPump"],
   family: ["fullTitle", "variant", "finalTry", "body", "seg", "seats", "dims", "wheelbase", "trunk", "frunk", "trunkFold", "weight", "towBraked", "roofLoad"],
@@ -553,6 +554,8 @@ function sortCarList(cars, sortKey, sortDir) {
   const dir = sortDir === "asc" ? 1 : -1;
   const colDef = COLUMN_DEFS.find((c) => c.key === sortKey);
   const type = colDef ? colDef.type : "number";
+  // Bazı kolonlar gösterilen metin yerine ayrı bir alana göre sıralanır (ör. satış dönemi → başlangıç ayı).
+  if (colDef && colDef.sortKey) sortKey = colDef.sortKey;
 
   return [...cars].sort((a, b) => {
     if (type === "string") {
