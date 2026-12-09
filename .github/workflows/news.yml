@@ -24,7 +24,7 @@ jobs:
           node-version: 22
 
       - name: Testler
-        run: node --test tests/
+        run: node --test tests/*.test.js
 
       - name: RSS akışlarını kontrol et
         run: node scripts/check-news.js
