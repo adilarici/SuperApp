@@ -233,7 +233,18 @@ function getBrandBadgeClass(brand) {
   return map[brand] || "bg-slate-50 text-slate-700 border-slate-200";
 }
 
+// Kaynakta bulunmayan (tahmini) değerler soluk, ≈ işaretli ve açıklamalı gösterilir.
+// Sıralama ve CSV ham sayıyı kullandığı için işaret yalnızca görüntüdedir.
 function renderCell(row, key, isFavTable = false) {
+  const html = renderCellContent(row, key, isFavTable);
+  if (!EVLib.isEstimated(row, key)) return html;
+  return html.replace(
+    /<td class="([^"]*)">/,
+    `<td class="$1 opacity-60" title="Tahmini değer — kaynakta bulunamadı"><span class="text-slate-400 mr-0.5">≈</span>`
+  );
+}
+
+function renderCellContent(row, key, isFavTable = false) {
   const stickyBg = row.isCurrent ? "bg-teal-50/95 group-hover:bg-teal-100/80" : "bg-white group-hover:bg-indigo-50/95";
   const isFavorite = state.favoriteCarIds.includes(row.id);
 
@@ -888,18 +899,7 @@ function renderColumnCustomizer() {
 function exportCurrentTableToCsv() {
   const { filtered } = getFilteredAndSortedCars();
   const activeDefs = COLUMN_DEFS.filter((c) => state.visibleColumns.includes(c.key));
-  const headers = activeDefs.map((c) => `"${c.label.replace(/"/g, '""')}"`).join(";");
-  const rows = filtered.map((row) =>
-    activeDefs
-      .map((c) => {
-        let v = row[c.key];
-        if (typeof v === "boolean") v = v ? "Var" : "Yok";
-        return `"${String(v ?? "").replace(/"/g, '""')}"`;
-      })
-      .join(";")
-  );
-
-  const csvContent = "\uFEFF" + [headers, ...rows].join("\n");
+  const csvContent = "\uFEFF" + EVLib.exportRows(filtered, activeDefs).join("\n");
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

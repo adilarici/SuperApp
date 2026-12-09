@@ -29,6 +29,46 @@ test("buildCatalog derives fullTitle = brand + model", () => {
   assert.equal(mg4.fullTitle, "MG MG4");
 });
 
+function mg4Raw(overrides = {}) {
+  return { ...loadRawCatalog().find((c) => c.id === 0), ...overrides };
+}
+
+test("derived weather fields are marked estimated when absent", () => {
+  const [car] = EVLib.buildCatalog([mg4Raw()]);
+  assert.ok(car.est.includes("coldCity"));
+  assert.ok(EVLib.isEstimated(car, "mildCombined"));
+});
+
+test("provided weather fields are used as-is and not estimated", () => {
+  const [car] = EVLib.buildCatalog([mg4Raw({ coldCity: 300 })]);
+  assert.equal(car.coldCity, 300);
+  assert.equal(EVLib.isEstimated(car, "coldCity"), false);
+});
+
+test("raw est list is preserved", () => {
+  const [car] = EVLib.buildCatalog([mg4Raw({ est: ["charge15Min"] })]);
+  assert.equal(EVLib.isEstimated(car, "charge15Min"), true);
+  assert.equal(EVLib.isEstimated(car, "wltp"), false);
+});
+
+test("cold/mild consumption follow their range field", () => {
+  const [derived] = EVLib.buildCatalog([mg4Raw()]);
+  assert.ok(EVLib.isEstimated(derived, "coldCons"));
+  assert.equal(EVLib.isEstimated(derived, "consumption"), false);
+  const [given] = EVLib.buildCatalog([mg4Raw({ coldCombined: 280, mildCombined: 420 })]);
+  assert.equal(EVLib.isEstimated(given, "coldCons"), false);
+  const [estRange] = EVLib.buildCatalog([mg4Raw({ est: ["evdbRange"] })]);
+  assert.ok(EVLib.isEstimated(estRange, "consumption"));
+});
+
+test("csv rows contain raw numbers, never the ≈ marker", () => {
+  const cars = EVLib.buildCatalog([mg4Raw()]).map((c) => EVLib.enrichCarFinancials(c, RATES));
+  const defs = [{ key: "fullTitle", label: "Marka" }, { key: "coldCity", label: "Şehir -10" }, { key: "heatPump", label: "Isı Pompası" }];
+  const csv = EVLib.exportRows(cars, defs);
+  assert.equal(csv[1], `"MG MG4";"${cars[0].coldCity}";"Var"`);
+  assert.ok(!csv.join("\n").includes("≈"));
+});
+
 test("enrichCarFinancials matches Gemini table for MG4 (55.51 / 25 / 20)", () => {
   const mg4 = EVLib.buildCatalog(loadRawCatalog()).find((c) => c.id === 0);
   const r = EVLib.enrichCarFinancials(mg4, RATES);
