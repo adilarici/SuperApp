@@ -994,6 +994,71 @@ function escapeHtml(s) {
 }
 
 // =========================================================================
+// 7c. YENİ ARAÇ HABERLERİ
+// =========================================================================
+const NEWS_SEEN_LS_KEY = "evdb_platform_news_seen_v1";
+
+function renderNews() {
+  const news = window.EV_NEWS || { items: [] };
+  const items = news.items || [];
+  const onlyMissing = document.getElementById("newsOnlyMissing").checked;
+  const shown = items.filter((i) => !onlyMissing || !i.inCatalog);
+  let seen = "";
+  try {
+    seen = localStorage.getItem(NEWS_SEEN_LS_KEY) || "";
+  } catch (e) {}
+  const unread = items.filter((i) => !i.inCatalog && i.firstSeen > seen).length;
+
+  document.getElementById("newsCount").textContent = `${items.filter((i) => !i.inCatalog).length} katalogda yok`;
+  const badge = document.getElementById("newsUnread");
+  badge.textContent = `${unread} yeni`;
+  badge.classList.toggle("hidden", unread === 0 || seen === "");
+  document.getElementById("newsUpdated").textContent = news.updated ? `Son güncelleme: ${news.updated.split("-").reverse().join(".")}.` : "";
+
+  const list = document.getElementById("newsList");
+  if (shown.length === 0) {
+    list.innerHTML = `<li class="px-4 py-3 text-xs text-slate-400">Gösterilecek haber yok.</li>`;
+    return;
+  }
+  list.innerHTML = shown
+    .map((i) => {
+      const isNew = !i.inCatalog && seen !== "" && i.firstSeen > seen;
+      const tagCls = i.inCatalog ? "bg-slate-100 text-slate-600 border-slate-200" : "bg-amber-100 text-amber-900 border-amber-300";
+      const link = String(i.link || "").startsWith("https://") ? i.link : "#";
+      return `<li class="px-4 py-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span class="text-[11px] text-slate-400 tabular-nums w-20 shrink-0">${escapeHtml((i.date || i.firstSeen).split("-").reverse().join("."))}</span>
+        <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded border ${tagCls}">${i.inCatalog ? "Katalogda var" : "Katalogda yok"}</span>
+        ${isNew ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-500 text-white">YENİ</span>' : ""}
+        <a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-[12rem] text-slate-800 hover:text-sky-700 hover:underline">${escapeHtml(i.title)}</a>
+        <span class="text-[11px] text-slate-400">${escapeHtml(i.source || "")}</span>
+      </li>`;
+    })
+    .join("");
+}
+
+function setupNews() {
+  const body = document.getElementById("newsBody");
+  const chevron = document.getElementById("newsChevron");
+  renderNews();
+  // İlk açılışta "yeni" sayacı başlangıç noktasını alır.
+  try {
+    if (localStorage.getItem(NEWS_SEEN_LS_KEY) === null) localStorage.setItem(NEWS_SEEN_LS_KEY, new Date().toISOString().slice(0, 10));
+  } catch (e) {}
+  document.getElementById("newsToggleBtn").addEventListener("click", () => {
+    const open = body.classList.toggle("hidden") === false;
+    chevron.textContent = open ? "▲ Gizle" : "▼ Göster";
+    if (open) {
+      const latest = ((window.EV_NEWS || {}).items || []).reduce((m, i) => (i.firstSeen > m ? i.firstSeen : m), "");
+      try {
+        if (latest) localStorage.setItem(NEWS_SEEN_LS_KEY, latest);
+      } catch (e) {}
+      document.getElementById("newsUnread").classList.add("hidden");
+    }
+  });
+  document.getElementById("newsOnlyMissing").addEventListener("change", renderNews);
+}
+
+// =========================================================================
 // 8. CSV DIŞA AKTARMA
 // =========================================================================
 function exportCurrentTableToCsv() {
@@ -1121,6 +1186,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("savePresetBtn").addEventListener("click", saveCurrentPreset);
   presetNameInput.addEventListener("keydown", (e) => e.key === "Enter" && saveCurrentPreset());
   renderCustomPresets();
+  setupNews();
 
   const colSearchInput = document.getElementById("columnSearchInput");
   const clearColSearchBtn = document.getElementById("clearColSearchBtn");

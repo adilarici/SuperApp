@@ -1,0 +1,51 @@
+name: Yeni araç haberleri
+
+on:
+  schedule:
+    - cron: "17 5 * * *" # her gün 05:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: news
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Testler
+        run: node --test tests/
+
+      - name: RSS akışlarını kontrol et
+        run: node scripts/check-news.js
+
+      - name: Değişiklik varsa kaydet ve gönder
+        id: commit
+        run: |
+          if git diff --quiet -- modules/ev/data/ev-news.js; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Yeni haber yok."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add modules/ev/data/ev-news.js
+          git commit -m "data(ev): yeni araç haberleri $(date -u +%Y-%m-%d)"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: GitHub Pages'i yeniden yayınla
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages yeniden yayın isteği başarısız; bir sonraki gönderimde güncellenir."
