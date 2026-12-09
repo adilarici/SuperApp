@@ -398,6 +398,7 @@ function renderCellContent(row, key, isFavTable = false) {
 // 5. KATALOG ARAMA & TABLOYA ARAÇ EKLEME / ÇIKARMA SİSTEMİ
 // =========================================================================
 function renderCatalogDropdown(queryText = "") {
+  const m = EVLib.estMark;
   const dropdown = document.getElementById("catalogDropdown");
   const q = normalizeTr(queryText);
 
@@ -427,11 +428,11 @@ function renderCatalogDropdown(queryText = "") {
               <span class="text-xs sm:text-sm font-semibold text-slate-800 truncate">${car.variant}</span>
             </div>
             <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-              <span>DE Brüt: <strong>${fmtInt(car.deGross)} €</strong></span>
-              <span>EVDB Menzil: <strong class="text-sky-700">${car.evdbRange} km</strong></span>
-              <span>Batarya: <strong>${car.batNet} kWh</strong> (${car.chem})</span>
-              <span>DC: <strong>${car.dcMax} kW</strong> (${car.dc10to80} dk)</span>
-              <span>15 Dk: <strong>+${car.charge15Min} km</strong></span>
+              <span>DE Brüt: <strong>${m(car, "deGross")}${fmtInt(car.deGross)} €</strong></span>
+              <span>EVDB Menzil: <strong class="text-sky-700">${m(car, "evdbRange")}${car.evdbRange} km</strong></span>
+              <span>Batarya: <strong>${m(car, "batNet")}${car.batNet} kWh</strong> (${m(car, "chem")}${car.chem})</span>
+              <span>DC: <strong>${m(car, "dcMax")}${car.dcMax} kW</strong> (${m(car, "dc10to80")}${car.dc10to80} dk)</span>
+              <span>15 Dk: <strong>+${m(car, "charge15Min")}${car.charge15Min} km</strong></span>
             </div>
           </div>
           <button

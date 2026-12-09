@@ -85,6 +85,12 @@ test("price fields inherit estimation from their inputs", () => {
   assert.ok(EVLib.isEstimated(EVLib.enrichCarFinancials(c3, RATES), "pricePerEvdbKm"));
 });
 
+test("estMark returns ≈ only for estimated fields (catalog dropdown)", () => {
+  const [car] = EVLib.buildCatalog([mg4Raw({ est: ["charge15Min"] })]);
+  assert.equal(EVLib.estMark(car, "charge15Min"), "≈");
+  assert.equal(EVLib.estMark(car, "deGross"), "");
+});
+
 test("phase-1 cars (id 0..28) have src[] non-empty and checked date", () => {
   for (const car of loadRawCatalog().filter((c) => c.id <= 28)) {
     assert.ok(Array.isArray(car.src) && car.src.length > 0, `id ${car.id} src`);

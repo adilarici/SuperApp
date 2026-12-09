@@ -9,7 +9,12 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 
 http
   .createServer((req, res) => {
-    let rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    let rel;
+    try {
+      rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    } catch {
+      return res.writeHead(400).end("Geçersiz adres");
+    }
     if (rel.endsWith("/")) rel += "index.html";
     const file = path.join(ROOT, rel);
     if (!file.startsWith(ROOT)) return res.writeHead(403).end();

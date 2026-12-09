@@ -51,6 +51,11 @@
     return Array.isArray(car.est) && car.est.includes(key);
   }
 
+  // Metin içinde değerin önüne konacak işaret ("≈" veya "").
+  function estMark(car, key) {
+    return isEstimated(car, key) ? "≈" : "";
+  }
+
   // CSV satırları (başlık + veri); hücreler ham değerdir, biçim ve ≈ işareti içermez.
   function exportRows(cars, defs) {
     const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -94,7 +99,7 @@
     };
   }
 
-  const api = { buildCatalog, enrichCarFinancials, isEstimated, exportRows };
+  const api = { buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EVLib = api;
 })(typeof window !== "undefined" ? window : globalThis);
