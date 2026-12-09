@@ -106,7 +106,8 @@ const PRESETS = {
   all: COLUMN_DEFS.map((c) => c.key)
 };
 
-const SEEN_LS_KEY = "evdb_platform_catalog_seen_v1";
+// Daha önce kullanıcıya sunulmuş varsayılan araç id'leri (JSON dizi).
+const OFFERED_LS_KEY = "evdb_platform_defaults_offered_v2";
 
 const LS_KEYS = {
   cols: "evdb_platform_cols_v5",
@@ -151,12 +152,6 @@ function loadSavedState() {
       const parsedCars = JSON.parse(rawCars);
       if (Array.isArray(parsedCars) && parsedCars.length > 0) savedCarIds = parsedCars;
     }
-    // Yeni eklenen varsayılan araçları kayıtlı listeye bir kez ekle (çıkarılanlar geri gelmez).
-    const seenRaw = localStorage.getItem(SEEN_LS_KEY);
-    const seenMax = seenRaw === null ? (rawCars ? 101 : Infinity) : Number(seenRaw);
-    const merged = EVLib.addNewDefaults(savedCarIds, FULL_CATALOG, Number.isFinite(seenMax) ? seenMax : -1);
-    if (Number.isFinite(seenMax)) savedCarIds = merged.ids;
-    localStorage.setItem(SEEN_LS_KEY, String(merged.seen));
     const rawFavs = localStorage.getItem(LS_KEYS.favs);
     if (rawFavs) {
       const parsedFavs = JSON.parse(rawFavs);
@@ -167,6 +162,25 @@ function loadSavedState() {
       const parsedRates = JSON.parse(rawRates);
       if (parsedRates.eurRate) savedRates = parsedRates;
     }
+  } catch (e) {}
+
+  // Yeni varsayılan araçları kayıtlı listeye bir kez ekle; kullanıcının çıkardıkları geri gelmez.
+  // İlk kayıt yoksa: listesi kayıtlı kullanıcıya ana kataloğun eski varsayılanları sunulmuş sayılır.
+  try {
+    let offered;
+    const rawOffered = localStorage.getItem(OFFERED_LS_KEY);
+    if (rawOffered) offered = JSON.parse(rawOffered);
+    if (!Array.isArray(offered)) {
+      offered = localStorage.getItem(LS_KEYS.cars)
+        ? window.EV_CATALOG.filter((c) => c.default).map((c) => c.id)
+        : savedCarIds.slice();
+    }
+    const merged = EVLib.addNewDefaults(savedCarIds, FULL_CATALOG, offered);
+    if (merged.ids.length !== savedCarIds.length) {
+      savedCarIds = merged.ids;
+      localStorage.setItem(LS_KEYS.cars, JSON.stringify(savedCarIds));
+    }
+    localStorage.setItem(OFFERED_LS_KEY, JSON.stringify(merged.offered));
   } catch (e) {}
 
   if (!savedCols.includes("fullTitle")) savedCols.unshift("fullTitle");

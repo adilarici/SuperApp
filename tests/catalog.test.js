@@ -13,7 +13,15 @@ function loadRawCatalog() {
   return JSON.parse(JSON.stringify(sandbox.window.EV_CATALOG));
 }
 
+function loadData(file, key) {
+  const sb = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(EV_DIR, "data", file), "utf8"), sb);
+  return sb.window[key] === undefined ? undefined : JSON.parse(JSON.stringify(sb.window[key]));
+}
+
 const EVLib = require(path.join(EV_DIR, "lib.js"));
+// Ham kayıtta bulunması gereken sayısal alanlar (tablo kolonları için)
+const NUMERIC_KEYS = ["deGross", "wltp", "evdbRange", "batNet", "batGross", "dcMax", "dcAvg", "dc10to80", "charge15Min", "oneStopRange", "roadtripScore", "acMax", "wltpCons", "powerKw", "powerHp", "torque", "accel", "topSpeed", "seats", "wheelbase", "trunk", "frunk", "trunkFold", "weight", "maxWeight", "towBraked", "towUnbraked", "roofLoad", "turnCircle"];
 const RATES = { eurRate: 55.51, otvRate: 25, kdvRate: 20 };
 
 test("catalog has 102 cars with unique ids 0..101", () => {
@@ -163,28 +171,75 @@ test("mergeCatalog applies availability only when record lacks availFrom", () =>
   assert.deepEqual(c1.src.map((s) => s.name), ["y", "b"]);
 });
 
-test("addNewDefaults appends unseen defaults once", () => {
+test("addNewDefaults appends not-yet-offered defaults once", () => {
   const catalog = [{ id: 0, default: true }, { id: 5 }, { id: 200, default: true }, { id: 201, default: true }];
-  const first = EVLib.addNewDefaults([0], catalog, 101);
+  const first = EVLib.addNewDefaults([0], catalog, [0]);
   assert.deepEqual(first.ids, [0, 200, 201]);
-  assert.equal(first.seen, 201);
+  assert.deepEqual([...first.offered].sort((a, b) => a - b), [0, 200, 201]);
   const userRemoved = first.ids.filter((id) => id !== 200);
-  const second = EVLib.addNewDefaults(userRemoved, catalog, first.seen);
+  const second = EVLib.addNewDefaults(userRemoved, catalog, first.offered);
   assert.deepEqual(second.ids, [0, 201]);
 });
 
-test("extra ids stay within their ranges", () => {
-  const load = (file, key) => {
-    const sb = { window: {} };
-    vm.runInNewContext(fs.readFileSync(path.join(EV_DIR, "data", file), "utf8"), sb);
-    return JSON.parse(JSON.stringify(sb.window[key] || []));
+test("addNewDefaults offers existing ids promoted to default (not only higher ids)", () => {
+  const catalog = [{ id: 0, default: true }, { id: 60, default: true }, { id: 305, default: true }];
+  const r = EVLib.addNewDefaults([0], catalog, [0, 305]);
+  assert.deepEqual(r.ids, [0, 60]);
+});
+
+test("addNewDefaults is independent of overlay arrival order", () => {
+  const cnOnly = [{ id: 0, default: true }, { id: 300, default: true }];
+  const r1 = EVLib.addNewDefaults([0], cnOnly, [0]);
+  const both = [...cnOnly, { id: 200, default: true }];
+  const r2 = EVLib.addNewDefaults(r1.ids, both, r1.offered);
+  assert.deepEqual(r2.ids, [0, 300, 200]);
+});
+
+test("availFrom with open availTo derives onSale true even if record says false", () => {
+  const [car] = EVLib.buildCatalog([mg4Raw({ onSale: false, availFrom: "2024-01", availTo: null })], "2026-12");
+  assert.equal(car.onSale, true);
+});
+
+test("validateRecord flags missing numbers and bad dates", () => {
+  const good = { ...mg4Raw(), availFrom: "2026-03", availTo: null };
+  assert.deepEqual(EVLib.validateRecord(good, NUMERIC_KEYS), []);
+  const bad = { ...good, dc10to80: undefined, availFrom: "2026-3", arch: undefined };
+  const errs = EVLib.validateRecord(bad, NUMERIC_KEYS).join(" | ");
+  assert.match(errs, /dc10to80/);
+  assert.match(errs, /availFrom/);
+  assert.match(errs, /arch/);
+});
+
+test("every overlay record is complete and yields no NaN", () => {
+  for (const file of ["ev-research-premium.js", "ev-research-cn.js"]) {
+    for (const rec of loadData(file, "EV_EXTRA") || []) {
+      assert.deepEqual(EVLib.validateRecord(rec, NUMERIC_KEYS), [], `${file} id ${rec.id}`);
+      const [car] = EVLib.buildCatalog([rec]);
+      const priced = EVLib.enrichCarFinancials(car, RATES);
+      for (const [k, v] of Object.entries(priced)) if (typeof v === "number") assert.ok(Number.isFinite(v), `${file} id ${rec.id} ${k}`);
+    }
+  }
+});
+
+test("extra ids stay within their ranges and never replace another brand's car", () => {
+  const base = new Map(loadRawCatalog().map((c) => [c.id, c]));
+  const check = (recs, lo, hi, brands, label) => {
+    for (const c of recs) {
+      assert.ok(Number.isInteger(c.id) && c.id >= 0, `${label} id ${c.id}`);
+      assert.ok(brands.has(c.brand), `${label} id ${c.id} brand ${c.brand}`);
+      if (c.id <= 101) {
+        assert.ok(base.has(c.id), `${label} id ${c.id} not in catalog`);
+        assert.equal(base.get(c.id).brand, c.brand, `${label} id ${c.id} replaces another brand`);
+        assert.notEqual(c.id, 0, `${label} must not rewrite MG4 Luxury (id 0)`);
+      } else {
+        assert.ok(c.id >= lo && c.id <= hi, `${label} id ${c.id} outside ${lo}-${hi}`);
+      }
+    }
   };
-  const premium = load("ev-research-premium.js", "EV_EXTRA");
-  const cn = load("ev-research-cn.js", "EV_EXTRA");
-  const premiumBrands = new Set(["Audi", "BMW", "Mercedes", "Volvo"]);
-  const cnBrands = new Set(["BYD", "MG"]);
-  for (const c of premium) assert.ok((c.id >= 200 && c.id <= 299) || (c.id <= 101 && premiumBrands.has(c.brand)), `premium id ${c.id}`);
-  for (const c of cn) assert.ok((c.id >= 300 && c.id <= 399) || (c.id >= 1 && c.id <= 101 && cnBrands.has(c.brand)), `cn id ${c.id}`);
+  const premium = loadData("ev-research-premium.js", "EV_EXTRA") || [];
+  const cn = loadData("ev-research-cn.js", "EV_EXTRA") || [];
+  check(premium, 200, 299, new Set(["Audi", "BMW", "Mercedes", "Volvo"]), "premium");
+  check(cn, 300, 399, new Set(["BYD", "MG"]), "cn");
   const ids = [...premium, ...cn].map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length);
 });

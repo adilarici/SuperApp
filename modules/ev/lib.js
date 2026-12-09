@@ -58,7 +58,8 @@
       out.salesPeriod = formatSalesPeriod(car.availFrom, car.availTo);
       out.salesSortKey = car.availFrom || "9999-99";
       if (!car.availFrom) est.add("salesPeriod");
-      if (car.availTo && car.availTo < today) out.onSale = false;
+      // Satış dönemi biliniyorsa satış durumu her zaman ondan türetilir.
+      if (car.availFrom) out.onSale = !(car.availTo && car.availTo < today);
 
       out.est = [...est];
       return out;
@@ -164,15 +165,39 @@
     });
   }
 
-  // Görülmemiş (id > seenMaxId) varsayılan araçları kullanıcının listesine bir kez ekler.
-  function addNewDefaults(savedIds, catalog, seenMaxId) {
+  // Daha önce sunulmamış varsayılan araçları kullanıcının listesine bir kez ekler.
+  // offeredIds: daha önce sunulmuş varsayılan id'ler. Çıkarılan araçlar bu kümede kaldığı için geri gelmez.
+  function addNewDefaults(savedIds, catalog, offeredIds) {
+    const offered = new Set(offeredIds);
     const have = new Set(savedIds);
-    const added = catalog.filter((c) => c.default && c.id > seenMaxId && !have.has(c.id)).map((c) => c.id);
-    const seen = catalog.reduce((m, c) => Math.max(m, c.id), seenMaxId);
-    return { ids: [...savedIds, ...added], seen };
+    const added = [];
+    for (const c of catalog) {
+      if (!c.default || offered.has(c.id)) continue;
+      offered.add(c.id);
+      if (!have.has(c.id)) added.push(c.id);
+    }
+    return { ids: [...savedIds, ...added], offered: [...offered] };
   }
 
-  const api = { mergeCatalog, addNewDefaults, formatSalesPeriod, currentYearMonth, upsertPreset, removePreset, parsePresets, buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
+  // Ek veri dosyası kaydının eksiksiz olduğunu denetler; hata mesajları listesi döner.
+  const REQUIRED_STRINGS = ["brand", "model", "variant", "arch", "chem", "warranty", "portLoc", "acPhase", "acTime", "v2l", "drive", "body", "seg", "dims"];
+  const REQUIRED_BOOLS = ["precond", "navPrecond", "autocharge", "plugCharge", "v2h", "heatPump"];
+  const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
+  function validateRecord(rec, numericKeys) {
+    const errs = [];
+    for (const k of numericKeys) if (!(typeof rec[k] === "number" && Number.isFinite(rec[k]))) errs.push(`${k}: sayı değil`);
+    for (const k of ["deGross", "wltp", "evdbRange", "batNet", "dc10to80"]) if (!(rec[k] > 0)) errs.push(`${k}: 0'dan büyük olmalı`);
+    for (const k of REQUIRED_STRINGS) if (typeof rec[k] !== "string" || !rec[k]) errs.push(`${k}: metin eksik`);
+    for (const k of REQUIRED_BOOLS) if (typeof rec[k] !== "boolean") errs.push(`${k}: true/false olmalı`);
+    if (!Array.isArray(rec.src) || rec.src.length === 0 || rec.src.some((s) => !/^https:\/\//.test(s.url || ""))) errs.push("src: https kaynak eksik");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rec.checked || "")) errs.push("checked: YYYY-MM-DD olmalı");
+    if (!YM.test(rec.availFrom || "")) errs.push("availFrom: YYYY-MM olmalı");
+    if (!(rec.availTo === null || YM.test(rec.availTo || ""))) errs.push("availTo: null ya da YYYY-MM olmalı");
+    if (rec.est !== undefined && !Array.isArray(rec.est)) errs.push("est: dizi olmalı");
+    return errs;
+  }
+
+  const api = { validateRecord, mergeCatalog, addNewDefaults, formatSalesPeriod, currentYearMonth, upsertPreset, removePreset, parsePresets, buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EVLib = api;
 })(typeof window !== "undefined" ? window : globalThis);
