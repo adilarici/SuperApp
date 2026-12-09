@@ -211,7 +211,7 @@ test("validateRecord flags missing numbers and bad dates", () => {
 });
 
 test("every overlay record is complete and yields no NaN", () => {
-  for (const file of ["ev-research-premium.js", "ev-research-cn.js"]) {
+  for (const file of ["ev-research-premium.js", "ev-research-cn.js", "ev-research-vw.js"]) {
     for (const rec of loadData(file, "EV_EXTRA") || []) {
       assert.deepEqual(EVLib.validateRecord(rec, NUMERIC_KEYS), [], `${file} id ${rec.id}`);
       const [car] = EVLib.buildCatalog([rec]);
@@ -240,7 +240,10 @@ test("extra ids stay within their ranges and never replace another brand's car",
   const cn = loadData("ev-research-cn.js", "EV_EXTRA") || [];
   check(premium, 200, 299, new Set(["Audi", "BMW", "Mercedes", "Volvo"]), "premium");
   check(cn, 300, 399, new Set(["BYD", "MG"]), "cn");
-  const ids = [...premium, ...cn].map((c) => c.id);
+  const vw = loadData("ev-research-vw.js", "EV_EXTRA") || [];
+  assert.ok(vw.length > 0, "vw overlay is empty");
+  check(vw, 400, 499, new Set(["Volkswagen", "Cupra", "TOGG"]), "vw");
+  const ids = [...premium, ...cn, ...vw].map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length);
 });
 

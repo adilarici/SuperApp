@@ -255,7 +255,8 @@ function getBrandBadgeClass(brand) {
     Smart: "bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200",
     Opel: "bg-yellow-50 text-yellow-800 border-yellow-200",
     Nissan: "bg-red-50 text-red-900 border-red-300",
-    Mini: "bg-green-50 text-green-800 border-green-200"
+    Mini: "bg-green-50 text-green-800 border-green-200",
+    TOGG: "bg-pink-50 text-pink-800 border-pink-200"
   };
   return map[brand] || "bg-slate-50 text-slate-700 border-slate-200";
 }

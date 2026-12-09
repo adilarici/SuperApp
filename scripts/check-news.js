@@ -19,7 +19,7 @@ function loadWindow(files) {
 }
 
 async function main() {
-  const w = loadWindow(["ev-catalog.js", "ev-research-premium.js", "ev-research-cn.js", "ev-news.js"]);
+  const w = loadWindow(["ev-catalog.js", "ev-research-premium.js", "ev-research-cn.js", "ev-research-vw.js", "ev-news.js"]);
   const catalog = [...(w.EV_CATALOG || []), ...(w.EV_EXTRA || [])].map((c) => ({ brand: c.brand, model: c.model }));
   const old = (w.EV_NEWS && w.EV_NEWS.items) || [];
   const today = new Date().toISOString().slice(0, 10);
