@@ -229,31 +229,6 @@
       </div>
     </header>
 
-    <!-- YENİ ARAÇ HABERLERİ (scripts/check-news.js her gün RSS akışlarından üretir) -->
-    <section id="newsSection" class="w-full mb-6 bg-white border-2 border-sky-200 rounded-2xl shadow-sm overflow-hidden">
-      <button type="button" id="newsToggleBtn" class="w-full px-4 py-3 bg-gradient-to-r from-sky-50 to-white flex flex-wrap items-center justify-between gap-2 text-left">
-        <div class="flex items-center gap-2.5">
-          <span class="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-sky-400/20 text-sky-700 text-sm font-bold">N</span>
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-sm sm:text-base font-bold text-slate-900">Yeni Araç Haberleri</h2>
-              <span id="newsCount" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-sky-100 text-sky-900 border border-sky-300">0</span>
-              <span id="newsUnread" class="hidden px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-500 text-white"></span>
-            </div>
-            <p id="newsSubtitle" class="text-[11px] text-slate-500">Almanya'da piyasaya çıkan, fiyatı açıklanan veya tanıtılan elektrikli araçlar (electrive, ecomento, InsideEVs). Her gün otomatik kontrol edilir. <span id="newsUpdated"></span></p>
-          </div>
-        </div>
-        <span id="newsChevron" class="text-slate-400 text-sm">▼ Göster</span>
-      </button>
-      <div id="newsBody" class="hidden border-t border-sky-100">
-        <label class="flex items-center gap-2 px-4 py-2 text-xs text-slate-600 border-b border-slate-100">
-          <input type="checkbox" id="newsOnlyMissing" checked class="rounded border-slate-300" />
-          Sadece katalogda olmayan araçlar
-        </label>
-        <ul id="newsList" class="divide-y divide-slate-100 text-sm max-h-96 overflow-y-auto"></ul>
-      </div>
-    </section>
-
     <!-- FAVORİLER TABLOSU (Favori işaretlenen araçlar burada aynı kolonlarla listelenir) -->
     <section id="favoritesSection" class="w-full mb-6 bg-white border-2 border-amber-300/80 rounded-2xl shadow-sm overflow-hidden">
       <div class="px-4 py-3 bg-gradient-to-r from-amber-50 via-amber-50/70 to-white border-b border-amber-200/80 flex flex-wrap items-center justify-between gap-2">
@@ -332,7 +307,6 @@
   <script src="data/ev-research-cn.js"></script>
   <script src="data/ev-research-vw.js"></script>
   <script src="data/ev-availability.js"></script>
-  <script src="data/ev-news.js"></script>
   <script src="lib.js"></script>
   <script src="app.js"></script>
 </body>
