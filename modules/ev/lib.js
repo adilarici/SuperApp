@@ -12,9 +12,14 @@
 
   // Ham katalog kaydından tabloda kullanılan türetilmiş alanları üretir.
   // car.est: kaynakta bulunmayan (tahmini/türetilmiş) alan anahtarları.
+  // Kimlik/meta alanları; bunların dışındaki her ham alan teknik veridir.
+  const META_KEYS = new Set(["id", "brand", "model", "variant", "default", "isCurrent", "src", "checked", "est", "onSale"]);
+
   function buildCatalog(raw) {
     return raw.map((car) => {
       const est = new Set(car.est || []);
+      // Henüz araştırılmamış (kontrol tarihi olmayan) kayıtta tüm teknik alanlar tahminidir.
+      if (!car.checked) Object.keys(car).forEach((k) => META_KEYS.has(k) || est.add(k));
       const out = { ...car, fullTitle: `${car.brand} ${car.model}`, co2: 0 };
 
       for (const [key, factor] of Object.entries(WEATHER_FALLBACK)) {
@@ -34,6 +39,8 @@
 
       out.dcSpeedKmH = Math.round((car.evdbRange * 0.70) / (car.dc10to80 / 60));
       out.acSpeedKmH = Math.round(car.evdbRange / (parseFloat(car.acTime) || 8));
+      if (est.has("evdbRange") || est.has("dc10to80")) est.add("dcSpeedKmH");
+      if (est.has("evdbRange") || est.has("acTime")) est.add("acSpeedKmH");
 
       out.est = [...est];
       return out;
@@ -66,8 +73,17 @@
     const deNetTryRaw = deNet * rates.eurRate;
     const withOtvRaw = deNetTryRaw * (1 + rates.otvRate / 100);
     const finalRaw = withOtvRaw * (1 + rates.kdvRate / 100);
+
+    // Tahmini girdiden hesaplanan fiyat da tahminidir.
+    const est = new Set(car.est || []);
+    const has = (k) => est.has(k);
+    if (has("deGross")) ["deNetEur", "deNetTry", "withOtvTry", "finalTry", "pricePerKm", "pricePerEvdbKm", "deEurPerKm"].forEach((k) => est.add(k));
+    if (has("wltp")) est.add("pricePerKm");
+    if (has("evdbRange")) ["pricePerEvdbKm", "deEurPerKm"].forEach((k) => est.add(k));
+
     return {
       ...car,
+      est: [...est],
       deNetEur: Math.round(deNet),
       deNetTry: Math.round(deNetTryRaw),
       withOtvTry: Math.round(withOtvRaw),

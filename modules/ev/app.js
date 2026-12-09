@@ -233,6 +233,12 @@ function getBrandBadgeClass(brand) {
   return map[brand] || "bg-slate-50 text-slate-700 border-slate-200";
 }
 
+function sourceTooltip(row) {
+  if (!row.checked) return "Henüz araştırılmadı — tüm teknik değerler tahmini";
+  const names = (row.src || []).map((s) => s.name).join(", ");
+  return `Kaynak: ${names} (kontrol: ${row.checked})`.replace(/"/g, "&quot;");
+}
+
 // Kaynakta bulunmayan (tahmini) değerler soluk, ≈ işaretli ve açıklamalı gösterilir.
 // Sıralama ve CSV ham sayıyı kullandığı için işaret yalnızca görüntüdedir.
 function renderCell(row, key, isFavTable = false) {
@@ -268,7 +274,7 @@ function renderCellContent(row, key, isFavTable = false) {
             title="${isFavTable ? "Favorilerden çıkar" : "Tablodan çıkar"}"
             class="remove-row-btn text-slate-300 hover:text-rose-600 transition p-0.5 rounded cursor-pointer"
           >✕</button>
-          <span class="inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-semibold ${getBrandBadgeClass(row.brand)}">
+          <span title="${sourceTooltip(row)}" class="inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-semibold ${getBrandBadgeClass(row.brand)}">
             ${row.fullTitle}
           </span>
         </div>
@@ -280,7 +286,10 @@ function renderCellContent(row, key, isFavTable = false) {
       <td class="sticky-col-2 sticky-shadow ${stickyBg} transition-colors px-3 py-2.5 font-medium text-slate-800 min-w-[225px]">
         <div class="flex items-center justify-between gap-2">
           <span>${row.variant}</span>
-          ${row.isCurrent ? `<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-600 text-white">Mevcut Aracım</span>` : ""}
+          <span class="flex items-center gap-1">
+            ${row.onSale === false ? `<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-600" title="Almanya'da artık satılmıyor; son liste fiyatı gösteriliyor">Satışta değil</span>` : ""}
+            ${row.isCurrent ? `<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-600 text-white">Mevcut Aracım</span>` : ""}
+          </span>
         </div>
       </td>`;
   }

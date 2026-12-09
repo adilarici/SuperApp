@@ -29,8 +29,11 @@ test("buildCatalog derives fullTitle = brand + model", () => {
   assert.equal(mg4.fullTitle, "MG MG4");
 });
 
+// Katalogdan bağımsız sabit test kaydı: kaynaklı ama hava kırılımları yok.
 function mg4Raw(overrides = {}) {
-  return { ...loadRawCatalog().find((c) => c.id === 0), ...overrides };
+  const base = { ...loadRawCatalog().find((c) => c.id === 0), src: [{ name: "test", url: "https://example.org" }], checked: "2026-12-09", est: [] };
+  for (const k of ["coldCity", "coldHighway", "coldCombined", "mildCity", "mildHighway", "mildCombined"]) delete base[k];
+  return { ...base, ...overrides };
 }
 
 test("derived weather fields are marked estimated when absent", () => {
@@ -69,9 +72,48 @@ test("csv rows contain raw numbers, never the ≈ marker", () => {
   assert.ok(!csv.join("\n").includes("≈"));
 });
 
-test("enrichCarFinancials matches Gemini table for MG4 (55.51 / 25 / 20)", () => {
+test("price fields inherit estimation from their inputs", () => {
+  const [c1] = EVLib.buildCatalog([mg4Raw({ est: ["deGross"] })]);
+  const p1 = EVLib.enrichCarFinancials(c1, RATES);
+  for (const k of ["deNetEur", "deNetTry", "withOtvTry", "finalTry", "pricePerKm", "pricePerEvdbKm", "deEurPerKm"]) assert.ok(EVLib.isEstimated(p1, k), k);
+  const [c2] = EVLib.buildCatalog([mg4Raw({ est: ["wltp"] })]);
+  const p2 = EVLib.enrichCarFinancials(c2, RATES);
+  assert.ok(EVLib.isEstimated(p2, "pricePerKm"));
+  assert.equal(EVLib.isEstimated(p2, "finalTry"), false);
+  const [c3] = EVLib.buildCatalog([mg4Raw({ est: ["evdbRange"] })]);
+  assert.ok(EVLib.isEstimated(c3, "dcSpeedKmH"));
+  assert.ok(EVLib.isEstimated(EVLib.enrichCarFinancials(c3, RATES), "pricePerEvdbKm"));
+});
+
+test("phase-1 cars (id 0..28) have src[] non-empty and checked date", () => {
+  for (const car of loadRawCatalog().filter((c) => c.id <= 28)) {
+    assert.ok(Array.isArray(car.src) && car.src.length > 0, `id ${car.id} src`);
+    assert.match(car.checked || "", /^\d{4}-\d{2}-\d{2}$/, `id ${car.id} checked`);
+    for (const s of car.src) assert.match(s.url, /^https:\/\//, `id ${car.id} url`);
+  }
+});
+
+test("unsourced record (no checked date) marks every spec field estimated", () => {
+  const raw = { ...mg4Raw(), id: 500 };
+  delete raw.checked;
+  delete raw.src;
+  delete raw.est;
+  const [car] = EVLib.buildCatalog([raw]);
+  for (const k of ["deGross", "wltp", "evdbRange", "trunk", "dims", "drive"]) assert.ok(EVLib.isEstimated(car, k), k);
+  assert.equal(EVLib.isEstimated(car, "variant"), false);
+});
+
+test("sourced MG4 shows researched EVDB values as verified", () => {
   const mg4 = EVLib.buildCatalog(loadRawCatalog()).find((c) => c.id === 0);
-  const r = EVLib.enrichCarFinancials(mg4, RATES);
+  assert.equal(mg4.evdbRange, 360);
+  assert.equal(mg4.coldCity, 355);
+  assert.equal(EVLib.isEstimated(mg4, "evdbRange"), false);
+  assert.equal(EVLib.isEstimated(mg4, "coldCity"), false);
+  assert.equal(mg4.onSale, false);
+});
+
+test("enrichCarFinancials matches Gemini table for MG4 (55.51 / 25 / 20)", () => {
+  const r = EVLib.enrichCarFinancials({ deGross: 39990, wltp: 435, evdbRange: 360 }, RATES);
   assert.equal(r.deNetEur, 33605);
   assert.equal(r.finalTry, 2798124);
 });

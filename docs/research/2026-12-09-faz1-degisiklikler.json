@@ -1,0 +1,635 @@
+[
+ {
+  "id": 0,
+  "title": "MG MG4 Luxury (64 kWh RWD)",
+  "key": "deGross",
+  "from": 39990,
+  "to": 42640
+ },
+ {
+  "id": 0,
+  "title": "MG MG4 Luxury (64 kWh RWD)",
+  "key": "coldCity",
+  "to": 355
+ },
+ {
+  "id": 0,
+  "title": "MG MG4 Luxury (64 kWh RWD)",
+  "key": "coldHighway",
+  "to": 255
+ },
+ {
+  "id": 0,
+  "title": "MG MG4 Luxury (64 kWh RWD)",
+  "key": "mildCity",
+  "to": 535
+ },
+ {
+  "id": 0,
+  "title": "MG MG4 Luxury (64 kWh RWD)",
+  "key": "mildHighway",
+  "to": 330
+ },
+ {
+  "id": 0,
+  "title": "MG MG4 Luxury (64 kWh RWD)",
+  "key": "dcMax",
+  "from": 142,
+  "to": 140
+ },
+ {
+  "id": 0,
+  "title": "MG MG4 Luxury (64 kWh RWD)",
+  "key": "dc10to80",
+  "from": 25,
+  "to": 26
+ },
+ {
+  "id": 1,
+  "title": "Tesla Model Y Standard (RWD)",
+  "key": "deGross",
+  "from": 39990,
+  "to": 40970
+ },
+ {
+  "id": 1,
+  "title": "Tesla Model Y Standard (RWD)",
+  "key": "evdbRange",
+  "from": 435,
+  "to": 380
+ },
+ {
+  "id": 1,
+  "title": "Tesla Model Y Standard (RWD)",
+  "key": "coldCombined",
+  "to": 315
+ },
+ {
+  "id": 1,
+  "title": "Tesla Model Y Standard (RWD)",
+  "key": "mildCombined",
+  "to": 440
+ },
+ {
+  "id": 2,
+  "title": "Tesla Model Y Premium Long Range (RWD)",
+  "key": "deGross",
+  "from": 50990,
+  "to": 50970
+ },
+ {
+  "id": 2,
+  "title": "Tesla Model Y Premium Long Range (RWD)",
+  "key": "evdbRange",
+  "from": 495,
+  "to": 470
+ },
+ {
+  "id": 2,
+  "title": "Tesla Model Y Premium Long Range (RWD)",
+  "key": "coldCombined",
+  "to": 395
+ },
+ {
+  "id": 2,
+  "title": "Tesla Model Y Premium Long Range (RWD)",
+  "key": "mildCombined",
+  "to": 545
+ },
+ {
+  "id": 2,
+  "title": "Tesla Model Y Premium Long Range (RWD)",
+  "key": "accel",
+  "from": 5.9,
+  "to": 5.6
+ },
+ {
+  "id": 3,
+  "title": "Tesla Model Y Premium Long Range (AWD)",
+  "key": "deGross",
+  "from": 53990,
+  "to": 54970
+ },
+ {
+  "id": 3,
+  "title": "Tesla Model Y Premium Long Range (AWD)",
+  "key": "batNet",
+  "from": 75,
+  "to": 79
+ },
+ {
+  "id": 3,
+  "title": "Tesla Model Y Premium Long Range (AWD)",
+  "key": "evdbRange",
+  "from": 485,
+  "to": 480
+ },
+ {
+  "id": 3,
+  "title": "Tesla Model Y Premium Long Range (AWD)",
+  "key": "coldCombined",
+  "to": 400
+ },
+ {
+  "id": 3,
+  "title": "Tesla Model Y Premium Long Range (AWD)",
+  "key": "mildCombined",
+  "to": 550
+ },
+ {
+  "id": 4,
+  "title": "Tesla Model Y Performance (AWD)",
+  "key": "deGross",
+  "from": 62990,
+  "to": 63970
+ },
+ {
+  "id": 4,
+  "title": "Tesla Model Y Performance (AWD)",
+  "key": "coldCombined",
+  "to": 385
+ },
+ {
+  "id": 4,
+  "title": "Tesla Model Y Performance (AWD)",
+  "key": "mildCombined",
+  "to": 530
+ },
+ {
+  "id": 4,
+  "title": "Tesla Model Y Performance (AWD)",
+  "key": "accel",
+  "from": 3.7,
+  "to": 3.8
+ },
+ {
+  "id": 5,
+  "title": "Tesla Model 3 Standard (RWD)",
+  "key": "deGross",
+  "from": 36990,
+  "to": 37970
+ },
+ {
+  "id": 5,
+  "title": "Tesla Model 3 Standard (RWD)",
+  "key": "evdbRange",
+  "from": 420,
+  "to": 460
+ },
+ {
+  "id": 5,
+  "title": "Tesla Model 3 Standard (RWD)",
+  "key": "coldCombined",
+  "to": 380
+ },
+ {
+  "id": 5,
+  "title": "Tesla Model 3 Standard (RWD)",
+  "key": "mildCombined",
+  "to": 545
+ },
+ {
+  "id": 6,
+  "title": "Tesla Model 3 Premium Long Range (RWD)",
+  "key": "deGross",
+  "from": 44990,
+  "to": 45970
+ },
+ {
+  "id": 6,
+  "title": "Tesla Model 3 Premium Long Range (RWD)",
+  "key": "batNet",
+  "from": 75,
+  "to": 79
+ },
+ {
+  "id": 6,
+  "title": "Tesla Model 3 Premium Long Range (RWD)",
+  "key": "evdbRange",
+  "from": 545,
+  "to": 580
+ },
+ {
+  "id": 6,
+  "title": "Tesla Model 3 Premium Long Range (RWD)",
+  "key": "coldCombined",
+  "to": 480
+ },
+ {
+  "id": 6,
+  "title": "Tesla Model 3 Premium Long Range (RWD)",
+  "key": "mildCombined",
+  "to": 685
+ },
+ {
+  "id": 7,
+  "title": "Tesla Model 3 Premium Long Range (AWD)",
+  "key": "deGross",
+  "from": 49990,
+  "to": 50970
+ },
+ {
+  "id": 7,
+  "title": "Tesla Model 3 Premium Long Range (AWD)",
+  "key": "evdbRange",
+  "from": 510,
+  "to": 555
+ },
+ {
+  "id": 7,
+  "title": "Tesla Model 3 Premium Long Range (AWD)",
+  "key": "coldCombined",
+  "to": 460
+ },
+ {
+  "id": 7,
+  "title": "Tesla Model 3 Premium Long Range (AWD)",
+  "key": "mildCombined",
+  "to": 650
+ },
+ {
+  "id": 8,
+  "title": "Tesla Model 3 Performance (AWD)",
+  "key": "deGross",
+  "from": 58490,
+  "to": 59470
+ },
+ {
+  "id": 8,
+  "title": "Tesla Model 3 Performance (AWD)",
+  "key": "evdbRange",
+  "from": 465,
+  "to": 515
+ },
+ {
+  "id": 9,
+  "title": "Hyundai Ioniq 5 Standard Range (63 kWh RWD - Baz)",
+  "key": "evdbRange",
+  "from": 365,
+  "to": 345
+ },
+ {
+  "id": 9,
+  "title": "Hyundai Ioniq 5 Standard Range (63 kWh RWD - Baz)",
+  "key": "coldCombined",
+  "to": 290
+ },
+ {
+  "id": 9,
+  "title": "Hyundai Ioniq 5 Standard Range (63 kWh RWD - Baz)",
+  "key": "mildCombined",
+  "to": 395
+ },
+ {
+  "id": 10,
+  "title": "Hyundai Ioniq 5 Long Range RWD (84 kWh) - CENTRIQ",
+  "key": "evdbRange",
+  "from": 465,
+  "to": 450
+ },
+ {
+  "id": 10,
+  "title": "Hyundai Ioniq 5 Long Range RWD (84 kWh) - CENTRIQ",
+  "key": "coldCombined",
+  "to": 380
+ },
+ {
+  "id": 10,
+  "title": "Hyundai Ioniq 5 Long Range RWD (84 kWh) - CENTRIQ",
+  "key": "mildCombined",
+  "to": 520
+ },
+ {
+  "id": 11,
+  "title": "Hyundai Ioniq 5 Long Range RWD (84 kWh) - UNIQ",
+  "key": "evdbRange",
+  "from": 455,
+  "to": 450
+ },
+ {
+  "id": 11,
+  "title": "Hyundai Ioniq 5 Long Range RWD (84 kWh) - UNIQ",
+  "key": "coldCombined",
+  "to": 380
+ },
+ {
+  "id": 11,
+  "title": "Hyundai Ioniq 5 Long Range RWD (84 kWh) - UNIQ",
+  "key": "mildCombined",
+  "to": 520
+ },
+ {
+  "id": 12,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - Air",
+  "key": "evdbRange",
+  "from": 480,
+  "to": 455
+ },
+ {
+  "id": 12,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - Air",
+  "key": "coldCombined",
+  "to": 380
+ },
+ {
+  "id": 12,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - Air",
+  "key": "mildCombined",
+  "to": 520
+ },
+ {
+  "id": 12,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - Air",
+  "key": "coldCity",
+  "to": 445
+ },
+ {
+  "id": 12,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - Air",
+  "key": "coldHighway",
+  "to": 325
+ },
+ {
+  "id": 12,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - Air",
+  "key": "mildCity",
+  "to": 665
+ },
+ {
+  "id": 13,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - Earth",
+  "key": "evdbRange",
+  "from": 480,
+  "to": 455
+ },
+ {
+  "id": 13,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - Earth",
+  "key": "coldCombined",
+  "to": 380
+ },
+ {
+  "id": 13,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - Earth",
+  "key": "mildCombined",
+  "to": 520
+ },
+ {
+  "id": 13,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - Earth",
+  "key": "coldCity",
+  "to": 445
+ },
+ {
+  "id": 13,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - Earth",
+  "key": "coldHighway",
+  "to": 325
+ },
+ {
+  "id": 13,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - Earth",
+  "key": "mildCity",
+  "to": 665
+ },
+ {
+  "id": 14,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - GT-Line",
+  "key": "evdbRange",
+  "from": 465,
+  "to": 455
+ },
+ {
+  "id": 14,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - GT-Line",
+  "key": "coldCombined",
+  "to": 380
+ },
+ {
+  "id": 14,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - GT-Line",
+  "key": "mildCombined",
+  "to": 520
+ },
+ {
+  "id": 14,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - GT-Line",
+  "key": "coldCity",
+  "to": 445
+ },
+ {
+  "id": 14,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - GT-Line",
+  "key": "coldHighway",
+  "to": 325
+ },
+ {
+  "id": 14,
+  "title": "Kia EV6 Long Range RWD (84 kWh) - GT-Line",
+  "key": "mildCity",
+  "to": 665
+ },
+ {
+  "id": 15,
+  "title": "Renault Scenic E-Tech Long Range 220 (89 kWh) - Techno",
+  "key": "deGross",
+  "from": 42590,
+  "to": 48000
+ },
+ {
+  "id": 15,
+  "title": "Renault Scenic E-Tech Long Range 220 (89 kWh) - Techno",
+  "key": "wltp",
+  "from": 604,
+  "to": 623
+ },
+ {
+  "id": 15,
+  "title": "Renault Scenic E-Tech Long Range 220 (89 kWh) - Techno",
+  "key": "evdbRange",
+  "from": 485,
+  "to": 480
+ },
+ {
+  "id": 15,
+  "title": "Renault Scenic E-Tech Long Range 220 (89 kWh) - Techno",
+  "key": "coldCombined",
+  "to": 405
+ },
+ {
+  "id": 15,
+  "title": "Renault Scenic E-Tech Long Range 220 (89 kWh) - Techno",
+  "key": "mildCombined",
+  "to": 550
+ },
+ {
+  "id": 16,
+  "title": "Renault Scenic E-Tech Long Range 220 (89 kWh) - Iconic",
+  "key": "coldCombined",
+  "to": 405
+ },
+ {
+  "id": 16,
+  "title": "Renault Scenic E-Tech Long Range 220 (89 kWh) - Iconic",
+  "key": "mildCombined",
+  "to": 550
+ },
+ {
+  "id": 18,
+  "title": "Kia EV4 Hatchback 81,4 kWh FWD (Long Range)",
+  "key": "deGross",
+  "from": 40580,
+  "to": 43240
+ },
+ {
+  "id": 18,
+  "title": "Kia EV4 Hatchback 81,4 kWh FWD (Long Range)",
+  "key": "evdbRange",
+  "from": 510,
+  "to": 505
+ },
+ {
+  "id": 18,
+  "title": "Kia EV4 Hatchback 81,4 kWh FWD (Long Range)",
+  "key": "coldCombined",
+  "to": 420
+ },
+ {
+  "id": 18,
+  "title": "Kia EV4 Hatchback 81,4 kWh FWD (Long Range)",
+  "key": "mildCombined",
+  "to": 585
+ },
+ {
+  "id": 19,
+  "title": "Kia EV4 Fastback 81,4 kWh FWD (Long Range)",
+  "key": "deGross",
+  "from": 41490,
+  "to": 47140
+ },
+ {
+  "id": 22,
+  "title": "Kia EV3 58,3 kWh FWD (Standard Range - Air)",
+  "key": "deGross",
+  "from": 36190,
+  "to": 35990
+ },
+ {
+  "id": 22,
+  "title": "Kia EV3 58,3 kWh FWD (Standard Range - Air)",
+  "key": "coldCombined",
+  "to": 275
+ },
+ {
+  "id": 22,
+  "title": "Kia EV3 58,3 kWh FWD (Standard Range - Air)",
+  "key": "mildCombined",
+  "to": 375
+ },
+ {
+  "id": 23,
+  "title": "Kia EV3 81,4 kWh FWD (Long Range - Air)",
+  "key": "deGross",
+  "from": 41590,
+  "to": 41390
+ },
+ {
+  "id": 23,
+  "title": "Kia EV3 81,4 kWh FWD (Long Range - Air)",
+  "key": "evdbRange",
+  "from": 485,
+  "to": 455
+ },
+ {
+  "id": 23,
+  "title": "Kia EV3 81,4 kWh FWD (Long Range - Air)",
+  "key": "coldCombined",
+  "to": 385
+ },
+ {
+  "id": 23,
+  "title": "Kia EV3 81,4 kWh FWD (Long Range - Air)",
+  "key": "mildCombined",
+  "to": 525
+ },
+ {
+  "id": 24,
+  "title": "Kia EV3 81,4 kWh FWD (Long Range - Earth)",
+  "key": "deGross",
+  "from": 43890,
+  "to": 43690
+ },
+ {
+  "id": 24,
+  "title": "Kia EV3 81,4 kWh FWD (Long Range - Earth)",
+  "key": "evdbRange",
+  "from": 485,
+  "to": 455
+ },
+ {
+  "id": 24,
+  "title": "Kia EV3 81,4 kWh FWD (Long Range - Earth)",
+  "key": "coldCombined",
+  "to": 385
+ },
+ {
+  "id": 24,
+  "title": "Kia EV3 81,4 kWh FWD (Long Range - Earth)",
+  "key": "mildCombined",
+  "to": 525
+ },
+ {
+  "id": 25,
+  "title": "Kia EV3 81,4 kWh AWD (Long Range - Earth)",
+  "key": "deGross",
+  "from": 47080,
+  "to": 46880
+ },
+ {
+  "id": 25,
+  "title": "Kia EV3 81,4 kWh AWD (Long Range - Earth)",
+  "key": "evdbRange",
+  "from": 455,
+  "to": 440
+ },
+ {
+  "id": 26,
+  "title": "Kia EV3 81,4 kWh FWD (Long Range - GT-Line)",
+  "key": "deGross",
+  "from": 48890,
+  "to": 48690
+ },
+ {
+  "id": 26,
+  "title": "Kia EV3 81,4 kWh FWD (Long Range - GT-Line)",
+  "key": "evdbRange",
+  "from": 475,
+  "to": 455
+ },
+ {
+  "id": 26,
+  "title": "Kia EV3 81,4 kWh FWD (Long Range - GT-Line)",
+  "key": "coldCombined",
+  "to": 385
+ },
+ {
+  "id": 26,
+  "title": "Kia EV3 81,4 kWh FWD (Long Range - GT-Line)",
+  "key": "mildCombined",
+  "to": 525
+ },
+ {
+  "id": 27,
+  "title": "Kia EV3 81,4 kWh AWD (Long Range - GT-Line)",
+  "key": "deGross",
+  "from": 51390,
+  "to": 51190
+ },
+ {
+  "id": 27,
+  "title": "Kia EV3 81,4 kWh AWD (Long Range - GT-Line)",
+  "key": "evdbRange",
+  "from": 450,
+  "to": 440
+ }
+]
