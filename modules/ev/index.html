@@ -117,11 +117,14 @@
         </div>
       </div>
 
-      <!-- 2. BÖLÜM: Tablo İçi Filtre & Kolon Yöneticisi Butonu -->
+      <!-- 2. BÖLÜM: Solda birleşik filtreler (marka + teknik özellik araması), sağda kolon yöneticisi -->
       <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
-        <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 p-1.5 bg-slate-50 border border-slate-200 rounded-2xl">
+          <span class="hidden sm:inline px-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">Filtrele</span>
+          <!-- Marka menüsü ve kolon filtresi temizleme (app.js doldurur) -->
+          <div class="flex flex-wrap items-center gap-2" id="dynamicBrandFilters"></div>
           <!-- Aktif Tablo İçi Arama -->
-          <div class="relative flex-1 max-w-md">
+          <div class="relative flex-1 min-w-[14rem]">
             <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
             </svg>
@@ -129,29 +132,26 @@
               type="text"
               id="tableFilterInput"
               placeholder="Tablodaki araçlar içinde filtrele (800V, LFP, AWD, SUV, V2L...)"
-              class="w-full pl-10 pr-8 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:bg-white transition"
+              class="w-full pl-10 pr-8 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:bg-white transition"
             />
             <button id="clearTableFilterBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
               ✕
             </button>
           </div>
-
-          <!-- Kolonları Özelleştir Butonu -->
-          <button
-            type="button"
-            id="toggleColumnModalBtn"
-            class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition cursor-pointer"
-          >
-            <svg class="w-4 h-4 text-indigo-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z" />
-            </svg>
-            <span>EV-Database Kolonları Özelleştir</span>
-            <span id="badgeColCount" class="px-2 py-0.5 text-[11px] rounded-full bg-indigo-500 text-white font-bold">13</span>
-          </button>
         </div>
 
-        <!-- Dinamik Marka Filtre Hapları (Tablodaki markalara göre otomatik oluşur) -->
-        <div class="flex flex-wrap items-center gap-2" id="dynamicBrandFilters"></div>
+        <!-- Kolonları Özelleştir Butonu -->
+        <button
+          type="button"
+          id="toggleColumnModalBtn"
+          class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-indigo-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z" />
+          </svg>
+          <span>EV-Database Kolonları Özelleştir</span>
+          <span id="badgeColCount" class="px-2 py-0.5 text-[11px] rounded-full bg-indigo-500 text-white font-bold">13</span>
+        </button>
       </div>
 
       <!-- Gelişmiş Kolon Özelleştirme Paneli -->
