@@ -270,6 +270,7 @@ function enrichCarFinancials(car) {
 // 4. FORMATLAYICILAR & HÜCRE RENDER MOTORU
 // =========================================================================
 const fmtInt = (n) => new Intl.NumberFormat("tr-TR").format(n);
+const fmtK = (n) => EVLib.formatK(n);
 const fmtDec = (n) => new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
 const normalizeTr = (s) => String(s).toLocaleLowerCase("tr-TR").trim();
 
@@ -316,8 +317,9 @@ function renderCell(row, key, isFavTable = false) {
   const html = renderCellContent(row, key, isFavTable).replace(/<td /, `<td data-col="${key}" `);
   if (!EVLib.isEstimated(row, key)) return html;
   return html.replace(
-    /<td data-col="([^"]*)" class="([^"]*)">/,
-    `<td data-col="$1" class="$2 opacity-60" title="Tahmini değer — kaynakta bulunamadı"><span class="text-slate-400 mr-0.5">≈</span>`
+    /<td data-col="([^"]*)" class="([^"]*)"(?: title="([^"]*)")?>/,
+    (m, col, cls, title) =>
+      `<td data-col="${col}" class="${cls} opacity-60" title="Tahmini değer — kaynakta bulunamadı${title ? ` (${title})` : ""}"><span class="text-slate-400 mr-0.5">≈</span>`
   );
 }
 
@@ -380,20 +382,20 @@ function renderCellContent(row, key, isFavTable = false) {
   switch (key) {
     case "deGross":
     case "deNetEur":
-      return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">${fmtInt(val)} €</td>`;
+      return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600" title="${fmtInt(val)} €">${fmtK(val)} €</td>`;
     case "deEurPerKm":
-      return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">${fmtInt(val)} €/km</td>`;
+      return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600" title="${fmtInt(val)} €/km">${fmtK(val)} €/km</td>`;
     case "deNetTry":
     case "withOtvTry":
-      return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-700">${fmtInt(val)} ₺</td>`;
+      return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-700" title="${fmtInt(val)} ₺">${fmtK(val)} ₺</td>`;
     case "finalTry":
-      return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums font-bold text-slate-900 bg-indigo-50/30">${fmtInt(val)} ₺</td>`;
+      return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums font-bold text-slate-900 bg-indigo-50/30" title="${fmtInt(val)} ₺">${fmtK(val)} ₺</td>`;
     case "pricePerKm": {
       const cls = val <= 5000 ? "bg-emerald-100 text-emerald-900 font-bold" : val >= 7500 ? "bg-orange-50 text-orange-800 font-semibold" : "text-slate-800 font-semibold";
-      return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums bg-emerald-50/25"><span class="px-2 py-0.5 rounded-md ${cls}">${fmtInt(val)} ₺/km</span></td>`;
+      return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums bg-emerald-50/25"><span class="px-2 py-0.5 rounded-md ${cls}" title="${fmtInt(val)} ₺/km">${fmtK(val)} ₺/km</span></td>`;
     }
     case "pricePerEvdbKm":
-      return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-700 font-medium">${fmtInt(val)} ₺/km</td>`;
+      return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-700 font-medium" title="${fmtInt(val)} ₺/km">${fmtK(val)} ₺/km</td>`;
     case "evdbRange":
       return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums font-bold text-sky-900 bg-sky-50/30">${fmtInt(val)} km</td>`;
     case "wltp":
@@ -503,7 +505,7 @@ function renderCatalogDropdown(queryText = "") {
               <span class="text-xs sm:text-sm font-semibold text-slate-800 truncate">${car.variant}</span>
             </div>
             <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-              <span>DE Brüt: <strong>${m(car, "deGross")}${fmtInt(car.deGross)} €</strong></span>
+              <span>DE Brüt: <strong>${m(car, "deGross")}${fmtK(car.deGross)} €</strong></span>
               <span>EVDB Menzil: <strong class="text-sky-700">${m(car, "evdbRange")}${car.evdbRange} km</strong></span>
               <span>Batarya: <strong>${m(car, "batNet")}${car.batNet} kWh</strong> (${m(car, "chem")}${car.chem})</span>
               <span>DC: <strong>${m(car, "dcMax")}${car.dcMax} kW</strong> (${m(car, "dc10to80")}${car.dc10to80} dk)</span>

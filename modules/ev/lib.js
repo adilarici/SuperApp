@@ -301,7 +301,17 @@
     return null;
   }
 
-  const api = { numericBounds, formatRangeFilter, parseRangeFilter, matchColumnFilter, parseTrNumber, validateRecord, mergeCatalog, addNewDefaults, formatSalesPeriod, currentYearMonth, upsertPreset, removePreset, parsePresets, buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
+  // Çok basamaklı sayılar (≥10.000) binlik "K" ile: 34.429 → 34,4K; 1.989.031 → 1.989K.
+  function formatK(n) {
+    const v = Number(n);
+    const abs = Math.abs(v);
+    if (abs < 10000) return new Intl.NumberFormat("tr-TR").format(Math.round(v));
+    const k = v / 1000;
+    const digits = Math.abs(Math.round(k * 10) / 10) < 100 ? 1 : 0;
+    return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: digits }).format(k) + "K";
+  }
+
+  const api = { formatK, numericBounds, formatRangeFilter, parseRangeFilter, matchColumnFilter, parseTrNumber, validateRecord, mergeCatalog, addNewDefaults, formatSalesPeriod, currentYearMonth, upsertPreset, removePreset, parsePresets, buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EVLib = api;
 })(typeof window !== "undefined" ? window : globalThis);

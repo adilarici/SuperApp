@@ -353,3 +353,13 @@ test("range filter text round-trips through matchColumnFilter", () => {
   assert.equal(EVLib.parseRangeFilter("abc"), null);
   assert.equal(EVLib.parseRangeFilter(""), null);
 });
+
+test("formatK: large numbers shown in thousands with K", () => {
+  assert.equal(EVLib.formatK(5432), "5.432");
+  assert.equal(EVLib.formatK(9999), "9.999");
+  assert.equal(EVLib.formatK(34429), "34,4K");
+  assert.equal(EVLib.formatK(50000), "50K");
+  assert.equal(EVLib.formatK(99960), "100K");
+  assert.equal(EVLib.formatK(1989031), "1.989K");
+  assert.equal(EVLib.formatK(-34429), "-34,4K");
+});
