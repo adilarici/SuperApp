@@ -771,7 +771,7 @@ function renderTableHeader(theadEl, activeDefs, currentSortKey, currentSortDir, 
       return `
         <th data-key="${col.key}" data-col="${col.key}" class="sortable-th ${sticky ? "" : "relative"} cursor-pointer hover:bg-slate-200/80 transition px-3 py-3 whitespace-nowrap ${bg} ${sticky}">
           <div class="flex items-center gap-1.5 ${align}">
-            <span>${col.headerHTML}</span>
+            <span class="th-label">${col.headerHTML}</span>
             <span class="${iconCls} text-[10px]">${icon}</span>
           </div>
           <span class="col-resizer" data-resize="${col.key}" title="Genişliği değiştirmek için sürükleyin (çift tık: sıfırla)"></span>
@@ -851,7 +851,10 @@ function applyColWidths() {
     .filter(([k, w]) => /^[A-Za-z0-9_]+$/.test(k) && Number.isFinite(w))
     .map(
       ([k, w]) =>
-        `#evTable [data-col="${k}"], #favTable [data-col="${k}"] { width:${w}px; min-width:${w}px; max-width:${w}px; overflow:hidden; text-overflow:ellipsis; }`
+        `#evTable [data-col="${k}"], #favTable [data-col="${k}"] { width:${w}px; min-width:${w}px; max-width:${w}px; overflow:hidden; text-overflow:ellipsis; }\n` +
+        // Daraltılan kolonda başlık yazısı alt satıra kayar.
+        `#evTable th[data-col="${k}"], #favTable th[data-col="${k}"] { white-space:normal; vertical-align:bottom; }\n` +
+        `#evTable th[data-col="${k}"] .th-label, #favTable th[data-col="${k}"] .th-label { min-width:0; overflow-wrap:anywhere; }`
     );
   if (Number.isFinite(state.colWidths.fullTitle)) rules.push(`.sticky-col-2 { left: ${state.colWidths.fullTitle}px; }`);
   el.textContent = rules.join("\n");
