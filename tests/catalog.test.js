@@ -85,6 +85,14 @@ test("range gained per minute = 70% of range / 10-80% time, one decimal", () => 
   assert.equal(EVLib.isEstimated(estWltp, "evdbKmPerMin"), false);
 });
 
+test("range per minute from 15-min charge = charge15Min / 15, one decimal", () => {
+  const [car] = EVLib.buildCatalog([mg4Raw({ charge15Min: 200 })]);
+  assert.equal(car.charge15KmPerMin, 13.3);
+  assert.equal(EVLib.isEstimated(car, "charge15KmPerMin"), false);
+  const [est] = EVLib.buildCatalog([mg4Raw({ est: ["charge15Min"] })]);
+  assert.ok(EVLib.isEstimated(est, "charge15KmPerMin"));
+});
+
 test("csv rows contain raw numbers, never the ≈ marker", () => {
   const cars = EVLib.buildCatalog([mg4Raw()]).map((c) => EVLib.enrichCarFinancials(c, RATES));
   const defs = [{ key: "fullTitle", label: "Marka" }, { key: "coldCity", label: "Şehir -10" }, { key: "heatPump", label: "Isı Pompası" }];

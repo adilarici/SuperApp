@@ -61,6 +61,9 @@
       out.wltpKmPerMin = perMin(car.wltp);
       if (est.has("evdbRange") || est.has("dc10to80")) est.add("evdbKmPerMin");
       if (est.has("wltp") || est.has("dc10to80")) est.add("wltpKmPerMin");
+      // 15 dk şarjda eklenen menzilin dakika başına karşılığı
+      out.charge15KmPerMin = car.charge15Min > 0 ? Math.round((car.charge15Min / 15) * 10) / 10 : null;
+      if (est.has("charge15Min")) est.add("charge15KmPerMin");
 
       out.salesPeriod = formatSalesPeriod(car.availFrom, car.availTo);
       out.salesSortKey = car.availFrom || "9999-99";
