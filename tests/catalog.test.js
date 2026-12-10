@@ -327,3 +327,29 @@ test("matchColumnFilter: text contains (Turkish case) and yes/no for booleans", 
   assert.equal(m(false, "yok", "boolean"), true);
   assert.equal(m(true, "evet", "boolean"), true);
 });
+
+test("numericBounds: nice step and rounded ends, decimals for fractional values", () => {
+  assert.equal(EVLib.numericBounds([]), null);
+  assert.equal(EVLib.numericBounds([null, "x"]), null);
+  assert.deepEqual(EVLib.numericBounds([312, 455, 620]), { min: 312, max: 620, step: 2, decimals: 0 });
+  assert.deepEqual(EVLib.numericBounds([9.7, 12.34, 15]), { min: 9.7, max: 15, step: 0.1, decimals: 1 });
+  const big = EVLib.numericBounds([1771189, 4476019]);
+  assert.equal(big.step, 20000);
+  assert.equal(big.min, 1760000);
+  assert.equal(big.max, 4480000);
+  assert.deepEqual(EVLib.numericBounds([5, 5]), { min: 5, max: 5, step: 1, decimals: 0 });
+});
+
+test("range filter text round-trips through matchColumnFilter", () => {
+  assert.equal(EVLib.formatRangeFilter(310, 450, 0), "310-450");
+  assert.equal(EVLib.formatRangeFilter(9.7, 12.3, 1), "9,7-12,3");
+  assert.equal(EVLib.formatRangeFilter(1760000, 3000000, 0), "1760000-3000000");
+  assert.ok(EVLib.matchColumnFilter(10, EVLib.formatRangeFilter(9.7, 12.3, 1), "number"));
+  assert.ok(!EVLib.matchColumnFilter(12.4, EVLib.formatRangeFilter(9.7, 12.3, 1), "number"));
+  assert.ok(EVLib.matchColumnFilter(2500000, "1760000-3000000", "number"));
+  assert.deepEqual(EVLib.parseRangeFilter("9,7-12,3"), [9.7, 12.3]);
+  assert.deepEqual(EVLib.parseRangeFilter(">=550"), [550, null]);
+  assert.deepEqual(EVLib.parseRangeFilter("<40.000"), [null, 40000]);
+  assert.equal(EVLib.parseRangeFilter("abc"), null);
+  assert.equal(EVLib.parseRangeFilter(""), null);
+});

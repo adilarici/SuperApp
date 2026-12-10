@@ -254,7 +254,54 @@
     return trLower(value ?? "").includes(trLower(f));
   }
 
-  const api = { matchColumnFilter, parseTrNumber, validateRecord, mergeCatalog, addNewDefaults, formatSalesPeriod, currentYearMonth, upsertPreset, removePreset, parsePresets, buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
+  // Kaydırma çubuğu için sınırlar: ~200 adımlık "yuvarlak" adım (1/2/5 × 10^k), kesirli değerlerde 0,1.
+  function numericBounds(values) {
+    const clean = values.filter((v) => typeof v === "number" && Number.isFinite(v));
+    if (!clean.length) return null;
+    let lo = Math.min(...clean);
+    let hi = Math.max(...clean);
+    const decimals = clean.some((v) => !Number.isInteger(v)) ? 1 : 0;
+    let step;
+    if (decimals) step = 0.1;
+    else {
+      const raw = (hi - lo) / 200;
+      step = 1;
+      if (raw > 1) {
+        const mag = 10 ** Math.floor(Math.log10(raw));
+        step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw);
+      }
+    }
+    const r = (x) => Number(x.toFixed(decimals));
+    lo = r(Math.floor(lo / step + 1e-9) * step);
+    hi = r(Math.ceil(hi / step - 1e-9) * step);
+    return { min: lo, max: hi, step, decimals };
+  }
+
+  function formatRangeFilter(lo, hi, decimals) {
+    const f = (x) => Number(x).toFixed(decimals).replace(".", ",");
+    return `${f(lo)}-${f(hi)}`;
+  }
+
+  // Filtre metninden [alt, üst] sınırı (bilinmeyen taraf null); çubuğa çevrilemiyorsa null.
+  function parseRangeFilter(text) {
+    const f = String(text || "").trim();
+    if (!f) return null;
+    const cmp = f.match(/^(>=|<=|>|<)\s*(.+)$/);
+    if (cmp) {
+      const n = parseTrNumber(cmp[2]);
+      if (isNaN(n)) return null;
+      return cmp[1][0] === ">" ? [n, null] : [null, n];
+    }
+    const range = f.match(/^(.+?)\s*-\s*(.+)$/);
+    if (range) {
+      const a = parseTrNumber(range[1]);
+      const b = parseTrNumber(range[2]);
+      return isNaN(a) || isNaN(b) ? null : [a, b];
+    }
+    return null;
+  }
+
+  const api = { numericBounds, formatRangeFilter, parseRangeFilter, matchColumnFilter, parseTrNumber, validateRecord, mergeCatalog, addNewDefaults, formatSalesPeriod, currentYearMonth, upsertPreset, removePreset, parsePresets, buildCatalog, enrichCarFinancials, isEstimated, estMark, exportRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EVLib = api;
 })(typeof window !== "undefined" ? window : globalThis);

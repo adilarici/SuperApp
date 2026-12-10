@@ -832,7 +832,14 @@ const FILTER_HELP = "Sayı: >400, >=400, <40.000, 300-500 veya tam değer · Met
 function renderColFilterChips(activeDefs) {
   const host = document.getElementById("colFilterChips");
   if (!host) return;
+  if (sliderDragging) return; // Sürükleme sırasında çubuğu yeniden çizme (tutamaç elden kaçmasın)
   const visible = new Set(activeDefs.map((c) => c.key));
+  // Çubuk sınırları: marka seçimine uyan tablodaki araçlar (kolon filtrelerinden önce)
+  const pool = state.selectedCarIds
+    .map((id) => FULL_CATALOG.find((c) => c.id === id))
+    .filter((c) => c && state.brandFilters.includes(c.brand))
+    .map(enrichCarFinancials);
+  const boundsFor = (key) => EVLib.numericBounds(pool.map((c) => c[key]));
   const chips = state.colFilterKeys.filter((k) => visible.has(k));
   const addable = activeDefs.filter((c) => !chips.includes(c.key));
   const wasOpen = document.getElementById("colFilterAddMenu") && !document.getElementById("colFilterAddMenu").classList.contains("hidden");
@@ -842,8 +849,23 @@ function renderColFilterChips(activeDefs) {
       .map((key) => {
         const col = activeDefs.find((c) => c.key === key);
         const val = state.colFilters[key] || "";
+        const b = col.type === "number" ? boundsFor(key) : null;
+        let slider = "";
+        if (b && b.max > b.min) {
+          const p = EVLib.parseRangeFilter(val) || [null, null];
+          const clamp = (x, d) => (x == null || isNaN(x) ? d : Math.min(b.max, Math.max(b.min, x)));
+          const lo = clamp(p[0], b.min);
+          const hi = clamp(p[1], b.max);
+          const attrs = `min="${b.min}" max="${b.max}" step="${b.step}" data-slider="${key}" data-decimals="${b.decimals}"`;
+          slider = `<div class="dual-range" title="Sürükleyerek aralık seçin">
+              <div class="dual-range-track"></div>
+              <div class="dual-range-fill" style="left:${((lo - b.min) / (b.max - b.min)) * 100}%;right:${100 - ((hi - b.min) / (b.max - b.min)) * 100}%"></div>
+              <input type="range" ${attrs} data-end="lo" value="${lo}" aria-label="${escapeHtml(col.label)} alt sınır" />
+              <input type="range" ${attrs} data-end="hi" value="${hi}" aria-label="${escapeHtml(col.label)} üst sınır" />
+            </div>`;
+        }
         return `<div class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-xl border ${val ? "bg-indigo-50 border-indigo-300" : "bg-white border-slate-300"}">
-          <span class="text-xs font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(col.label)}</span>
+          <span class="text-xs font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(col.label)}</span>${slider}
           <input type="text" data-filter="${key}" value="${escapeHtml(val)}" placeholder="${FILTER_PLACEHOLDER[col.type] || "içerir…"}" title="${FILTER_HELP}"
             class="w-24 px-2 py-0.5 text-xs border border-slate-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-indigo-400" />
           <button type="button" data-remove-filter="${key}" title="Bu filtreyi kaldır" class="px-1.5 text-slate-400 hover:text-rose-600">✕</button>
@@ -893,7 +915,60 @@ function renderColFilterChips(activeDefs) {
     renderAllTables();
   });
   bindFilterRow(host);
+  bindRangeSliders(host);
 }
+
+// Çift tutamaçlı kaydırma çubuğu: sürüklerken metin kutusu ve tablo canlı güncellenir.
+let sliderDragging = false;
+let sliderTimer = null;
+function bindRangeSliders(host) {
+  host.querySelectorAll(".dual-range").forEach((wrap) => {
+    const [loEl, hiEl] = wrap.querySelectorAll("input[type=range]");
+    const key = loEl.dataset.slider;
+    const dec = Number(loEl.dataset.decimals);
+    const min = Number(loEl.min);
+    const max = Number(loEl.max);
+    const fill = wrap.querySelector(".dual-range-fill");
+    const text = host.querySelector(`input[data-filter="${key}"]`);
+    // Tutamaçlar en sağda üst üste gelince alt sınır tutamacı üstte kalsın ki geri çekilebilsin.
+    const setZ = () => (loEl.style.zIndex = Number(loEl.value) >= max ? "3" : "");
+    setZ();
+    const update = (moved) => {
+      let lo = Number(loEl.value);
+      let hi = Number(hiEl.value);
+      if (lo > hi) {
+        if (moved === loEl) loEl.value = lo = hi;
+        else hiEl.value = hi = lo;
+      }
+      setZ();
+      fill.style.left = `${((lo - min) / (max - min)) * 100}%`;
+      fill.style.right = `${100 - ((hi - min) / (max - min)) * 100}%`;
+      const full = lo <= min && hi >= max;
+      const f = full ? "" : EVLib.formatRangeFilter(lo, hi, dec);
+      if (text) text.value = f;
+      if (f) state.colFilters[key] = f;
+      else delete state.colFilters[key];
+      clearTimeout(sliderTimer);
+      sliderTimer = setTimeout(renderAllTables, 60);
+    };
+    [loEl, hiEl].forEach((el) => {
+      el.addEventListener("pointerdown", () => (sliderDragging = true));
+      el.addEventListener("input", () => update(el));
+      el.addEventListener("change", () => {
+        sliderDragging = false;
+        clearTimeout(sliderTimer);
+        renderAllTables();
+      });
+      el.addEventListener("click", (e) => e.stopPropagation());
+    });
+  });
+}
+document.addEventListener("pointerup", () => {
+  if (sliderDragging) {
+    sliderDragging = false;
+    renderAllTables();
+  }
+});
 
 document.addEventListener("click", () => document.getElementById("colFilterAddMenu")?.classList.add("hidden"));
 
