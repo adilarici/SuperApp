@@ -121,6 +121,23 @@ const LS_KEYS = {
   favs: "evdb_platform_favs_v5",
   rates: "evdb_platform_rates_v5"
 };
+// Ana tabloda gösterilecek markalar (kalıcı). Seçim yoksa tablo boş kalır.
+const BRANDS_LS_KEY = "evdb_platform_brands_v1";
+function loadBrandFilters() {
+  try {
+    const v = JSON.parse(localStorage.getItem(BRANDS_LS_KEY) || "[]");
+    return Array.isArray(v) ? v.filter((b) => typeof b === "string") : [];
+  } catch (e) {
+    return [];
+  }
+}
+function setBrandFilters(list) {
+  state.brandFilters = list;
+  try {
+    localStorage.setItem(BRANDS_LS_KEY, JSON.stringify(list));
+  } catch (e) {}
+}
+
 // Sonradan eklenen kolonlar, kayıtlı kolon listesine birer kez eklenir (kullanıcı sonra kaldırabilir).
 const NEW_COLUMN_ADDS = [
   { flag: "evdb_platform_kmpermin_cols_added_v1", keys: ["evdbKmPerMin", "wltpKmPerMin"], after: ["dc10to80", "charge15Min"] },
@@ -217,7 +234,7 @@ function loadSavedState() {
     otvRate: savedRates.otvRate,
     kdvRate: savedRates.kdvRate,
     tableFilter: "",
-    brandFilters: [], // boş = tüm markalar
+    brandFilters: loadBrandFilters(), // boş = ana tabloda araç gösterilmez
     colFilters: {}, // { kolonKey: "filtre metni" } (yalnızca ana tablo)
     colWidths: loadColWidths(),
     colSearch: "",
@@ -579,10 +596,11 @@ function renderDynamicBrandFilters(activeCars) {
     brandCounts[c.brand] = (brandCounts[c.brand] || 0) + 1;
   });
   const brands = Object.keys(brandCounts).sort((a, b) => a.localeCompare(b, "tr"));
-  state.brandFilters = state.brandFilters.filter((b) => brandCounts[b]);
-
-  const sel = state.brandFilters;
-  const label = sel.length === 0 ? `Tüm markalar (${activeCars.length})` : sel.length <= 2 ? sel.join(", ") : `${sel.length} marka seçili`;
+  // Tablodaki araç listesinde artık olmayan markalar gösterimde yok sayılır (kayıtlı seçim korunur).
+  const sel = state.brandFilters.filter((b) => brandCounts[b]);
+  const allSelected = brands.length > 0 && sel.length === brands.length;
+  const selCount = activeCars.filter((c) => sel.includes(c.brand)).length;
+  const label = sel.length === 0 ? "Seçiniz" : allSelected ? `Tüm markalar (${selCount})` : sel.length <= 2 ? `${sel.join(", ")} (${selCount})` : `${sel.length} marka (${selCount})`;
   const wasOpen = !document.getElementById("brandMenu")?.classList.contains("hidden") && document.getElementById("brandMenu");
 
   container.innerHTML = `
@@ -593,8 +611,8 @@ function renderDynamicBrandFilters(activeCars) {
         <span>Marka: ${escapeHtml(label)}</span><span class="text-[10px]">▼</span>
       </button>
       <div id="brandMenu" class="${wasOpen ? "" : "hidden"} absolute z-50 mt-1 w-64 max-h-80 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 text-sm">
-        <button type="button" data-brand-all class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 font-semibold ${sel.length === 0 ? "text-indigo-700" : "text-slate-700"}">
-          ${sel.length === 0 ? "✓ " : ""}Tüm markalar (${activeCars.length})
+        <button type="button" data-brand-all class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 font-semibold ${allSelected ? "text-indigo-700" : "text-slate-700"}">
+          ${allSelected ? "Seçimi temizle" : `Tüm markaları seç (${activeCars.length})`}
         </button>
         <div class="my-1 border-t border-slate-100"></div>
         ${brands
@@ -620,13 +638,13 @@ function renderDynamicBrandFilters(activeCars) {
   });
   menu.addEventListener("click", (e) => e.stopPropagation());
   menu.querySelector("[data-brand-all]").addEventListener("click", () => {
-    state.brandFilters = [];
+    setBrandFilters(allSelected ? [] : brands);
     renderAllTables();
   });
   menu.querySelectorAll("input[data-brand]").forEach((cb) =>
     cb.addEventListener("change", () => {
       const b = cb.getAttribute("data-brand");
-      state.brandFilters = cb.checked ? [...state.brandFilters, b] : state.brandFilters.filter((x) => x !== b);
+      setBrandFilters(cb.checked ? [...state.brandFilters.filter((x) => x !== b), b] : state.brandFilters.filter((x) => x !== b));
       renderAllTables();
     })
   );
@@ -663,7 +681,7 @@ function getFilteredAndSortedCars() {
 
   const q = normalizeTr(state.tableFilter);
   let filtered = activeCars.filter((car) => {
-    if (state.brandFilters.length && !state.brandFilters.includes(car.brand)) return false;
+    if (!state.brandFilters.includes(car.brand)) return false;
     for (const [key, text] of Object.entries(state.colFilters)) {
       if (!text || !state.visibleColumns.includes(key)) continue;
       const def = COLUMN_DEFS.find((c) => c.key === key);
@@ -1010,6 +1028,11 @@ function renderAllTables() {
 
   if (filtered.length === 0) {
     tbody.innerHTML = "";
+    const noBrand = state.brandFilters.length === 0;
+    document.getElementById("emptyStateTitle").textContent = noBrand ? "Araçları görmek için marka seçin." : "Tabloda gösterilecek araç bulunamadı.";
+    document.getElementById("emptyStateHint").textContent = noBrand
+      ? 'Tablonun üstündeki "Marka" menüsünden bir veya birden fazla marka işaretleyin.'
+      : 'Yukarıdaki "EV-Database Katalogda Ara" kutusundan araç ekleyebilir veya filtreleri temizleyebilirsiniz.';
     emptyState.classList.remove("hidden");
     return;
   }
@@ -1250,7 +1273,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("resetDefaultCarsBtn").addEventListener("click", () => {
     state.selectedCarIds = ensureCurrentCarTop(FULL_CATALOG.filter((c) => c.default).map((c) => c.id));
-    state.brandFilters = [];
     state.colFilters = {};
     state.sortKey = null;
     persistState();
