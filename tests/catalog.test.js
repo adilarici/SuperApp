@@ -72,10 +72,10 @@ test("cold/mild consumption follow their range field", () => {
   assert.ok(EVLib.isEstimated(estRange, "consumption"));
 });
 
-test("range gained per minute = range / 10-80% time, one decimal", () => {
+test("range gained per minute = 70% of range / 10-80% time, one decimal", () => {
   const [car] = EVLib.buildCatalog([mg4Raw({ evdbRange: 330, wltp: 435, dc10to80: 26 })]);
-  assert.equal(car.evdbKmPerMin, 12.7);
-  assert.equal(car.wltpKmPerMin, 16.7);
+  assert.equal(car.evdbKmPerMin, 8.9);
+  assert.equal(car.wltpKmPerMin, 11.7);
   assert.equal(EVLib.isEstimated(car, "evdbKmPerMin"), false);
   const [estTime] = EVLib.buildCatalog([mg4Raw({ est: ["dc10to80"] })]);
   assert.ok(EVLib.isEstimated(estTime, "evdbKmPerMin"));
