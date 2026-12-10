@@ -55,6 +55,13 @@
       if (est.has("evdbRange") || est.has("dc10to80")) est.add("dcSpeedKmH");
       if (est.has("evdbRange") || est.has("acTime")) est.add("acSpeedKmH");
 
+      // 1 dakikada kazanılan menzil = menzil / %10-80 süre (dk)
+      const perMin = (range) => (car.dc10to80 > 0 ? Math.round((range / car.dc10to80) * 10) / 10 : null);
+      out.evdbKmPerMin = perMin(car.evdbRange);
+      out.wltpKmPerMin = perMin(car.wltp);
+      if (est.has("evdbRange") || est.has("dc10to80")) est.add("evdbKmPerMin");
+      if (est.has("wltp") || est.has("dc10to80")) est.add("wltpKmPerMin");
+
       out.salesPeriod = formatSalesPeriod(car.availFrom, car.availTo);
       out.salesSortKey = car.availFrom || "9999-99";
       if (!car.availFrom) est.add("salesPeriod");

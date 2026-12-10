@@ -72,6 +72,19 @@ test("cold/mild consumption follow their range field", () => {
   assert.ok(EVLib.isEstimated(estRange, "consumption"));
 });
 
+test("range gained per minute = range / 10-80% time, one decimal", () => {
+  const [car] = EVLib.buildCatalog([mg4Raw({ evdbRange: 330, wltp: 435, dc10to80: 26 })]);
+  assert.equal(car.evdbKmPerMin, 12.7);
+  assert.equal(car.wltpKmPerMin, 16.7);
+  assert.equal(EVLib.isEstimated(car, "evdbKmPerMin"), false);
+  const [estTime] = EVLib.buildCatalog([mg4Raw({ est: ["dc10to80"] })]);
+  assert.ok(EVLib.isEstimated(estTime, "evdbKmPerMin"));
+  assert.ok(EVLib.isEstimated(estTime, "wltpKmPerMin"));
+  const [estWltp] = EVLib.buildCatalog([mg4Raw({ est: ["wltp"] })]);
+  assert.ok(EVLib.isEstimated(estWltp, "wltpKmPerMin"));
+  assert.equal(EVLib.isEstimated(estWltp, "evdbKmPerMin"), false);
+});
+
 test("csv rows contain raw numbers, never the ≈ marker", () => {
   const cars = EVLib.buildCatalog([mg4Raw()]).map((c) => EVLib.enrichCarFinancials(c, RATES));
   const defs = [{ key: "fullTitle", label: "Marka" }, { key: "coldCity", label: "Şehir -10" }, { key: "heatPump", label: "Isı Pompası" }];

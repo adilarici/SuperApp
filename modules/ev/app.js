@@ -47,6 +47,8 @@ const COLUMN_DEFS = [
   { key: "dcMax", label: "Maks. DC Şarj Gücü (kW)", headerHTML: "Max DC<br>Güç (kW)", category: "Hızlı Şarj & Uzun Yol", type: "number", align: "right" },
   { key: "dcAvg", label: "Ort. DC Gücü %10-80 (kW)", headerHTML: "Ort. DC Güç<br>%10-80 (kW)", category: "Hızlı Şarj & Uzun Yol", type: "number", align: "right" },
   { key: "dc10to80", label: "%10-80 DC Şarj Süresi (dk)", headerHTML: "%10-80 DC<br>Süre (dk)", category: "Hızlı Şarj & Uzun Yol", type: "number", align: "right" },
+  { key: "evdbKmPerMin", label: "1 dakikada Kazanılan Menzil (EVDB)", headerHTML: "1 dakikada Kazanılan<br>Menzil (EVDB)", category: "Hızlı Şarj & Uzun Yol", type: "number", align: "right" },
+  { key: "wltpKmPerMin", label: "1 dakikada Kazanılan Menzil (WLTP)", headerHTML: "1 dakikada Kazanılan<br>Menzil (WLTP)", category: "Hızlı Şarj & Uzun Yol", type: "number", align: "right" },
   { key: "dcSpeedKmH", label: "DC Şarj Hızı (km/sa)", headerHTML: "DC Şarj<br>Hızı (km/sa)", category: "Hızlı Şarj & Uzun Yol", type: "number", align: "right" },
   { key: "charge15Min", label: "15 Dk Şarj Menzili (km)", headerHTML: "15 Dk Şarj<br>Menzili (km)", category: "Hızlı Şarj & Uzun Yol", type: "number", align: "right", thBg: "bg-cyan-50/70 text-cyan-950" },
   { key: "oneStopRange", label: "1-Stop Menzil (km)", headerHTML: "1-Stop<br>Menzil (km)", category: "Hızlı Şarj & Uzun Yol", type: "number", align: "right", thBg: "bg-teal-50/70 text-teal-950" },
@@ -98,11 +100,11 @@ const COLUMN_DEFS = [
 
 // Hazır Şablonlar (Presets)
 const PRESETS = {
-  default: ["fullTitle", "variant", "salesPeriod", "deGross", "deNetEur", "deNetTry", "withOtvTry", "finalTry", "wltp", "pricePerKm", "charge15Min", "oneStopRange", "trunk", "frunk"],
-  roadtrip: ["fullTitle", "variant", "finalTry", "evdbRange", "coldHighway", "mildHighway", "batNet", "arch", "dcMax", "dcAvg", "dc10to80", "charge15Min", "oneStopRange", "roadtripScore", "precond"],
+  default: ["fullTitle", "variant", "salesPeriod", "deGross", "deNetEur", "deNetTry", "withOtvTry", "finalTry", "wltp", "pricePerKm", "charge15Min", "evdbKmPerMin", "wltpKmPerMin", "oneStopRange", "trunk", "frunk"],
+  roadtrip: ["fullTitle", "variant", "finalTry", "evdbRange", "coldHighway", "mildHighway", "batNet", "arch", "dcMax", "dcAvg", "dc10to80", "evdbKmPerMin", "wltpKmPerMin", "charge15Min", "oneStopRange", "roadtripScore", "precond"],
   battery: ["fullTitle", "variant", "finalTry", "batNet", "batGross", "chem", "arch", "consumption", "coldCons", "mildCons", "acMax", "v2l", "v2h", "heatPump"],
   family: ["fullTitle", "variant", "finalTry", "body", "seg", "seats", "dims", "wheelbase", "trunk", "frunk", "trunkFold", "weight", "towBraked", "roofLoad"],
-  evdbFull: ["fullTitle", "variant", "finalTry", "evdbRange", "coldCombined", "mildCombined", "batNet", "chem", "arch", "consumption", "dcMax", "dcAvg", "dc10to80", "charge15Min", "oneStopRange", "roadtripScore", "acMax", "v2l", "heatPump", "drive", "powerHp", "torque", "accel", "trunk", "frunk", "towBraked"],
+  evdbFull: ["fullTitle", "variant", "finalTry", "evdbRange", "coldCombined", "mildCombined", "batNet", "chem", "arch", "consumption", "dcMax", "dcAvg", "dc10to80", "evdbKmPerMin", "wltpKmPerMin", "charge15Min", "oneStopRange", "roadtripScore", "acMax", "v2l", "heatPump", "drive", "powerHp", "torque", "accel", "trunk", "frunk", "towBraked"],
   all: COLUMN_DEFS.map((c) => c.key)
 };
 
@@ -118,6 +120,7 @@ const LS_KEYS = {
   favs: "evdb_platform_favs_v5",
   rates: "evdb_platform_rates_v5"
 };
+const KMPERMIN_ADDED_LS_KEY = "evdb_platform_kmpermin_cols_added_v1";
 
 const CURRENT_CAR_ID = 0; // MG4 Luxury (64 kWh RWD)
 
@@ -149,6 +152,16 @@ function loadSavedState() {
       const valid = new Set(COLUMN_DEFS.map((c) => c.key));
       const filtered = parsed.filter((k) => valid.has(k));
       if (filtered.length >= 2) savedCols = filtered;
+    }
+    // Dakikada kazanılan menzil kolonları bir kez, kayıtlı kolon listesine de eklenir.
+    if (localStorage.getItem(KMPERMIN_ADDED_LS_KEY) === null) {
+      const add = ["evdbKmPerMin", "wltpKmPerMin"].filter((k) => !savedCols.includes(k));
+      if (add.length) {
+        const at = savedCols.includes("dc10to80") ? savedCols.indexOf("dc10to80") : savedCols.indexOf("charge15Min");
+        savedCols = at >= 0 ? [...savedCols.slice(0, at + 1), ...add, ...savedCols.slice(at + 1)] : [...savedCols, ...add];
+        localStorage.setItem(LS_KEYS.cols, JSON.stringify(savedCols));
+      }
+      localStorage.setItem(KMPERMIN_ADDED_LS_KEY, "1");
     }
     const rawCars = localStorage.getItem(LS_KEYS.cars);
     if (rawCars) {
@@ -382,6 +395,9 @@ function renderCellContent(row, key, isFavTable = false) {
       const cls = val <= 20 ? "bg-emerald-100 text-emerald-900 font-bold" : "text-slate-700";
       return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums"><span class="px-2 py-0.5 rounded-md ${cls}">${fmtInt(val)} dk</span></td>`;
     }
+    case "evdbKmPerMin":
+    case "wltpKmPerMin":
+      return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-700">${fmtDec(val)} km/dk</td>`;
     case "dcSpeedKmH":
     case "acSpeedKmH":
       return `<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-700">${fmtInt(val)} km/sa</td>`;
