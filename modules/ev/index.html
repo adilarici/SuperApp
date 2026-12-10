@@ -118,7 +118,7 @@
       </div>
 
       <!-- 2. BÖLÜM: Solda birleşik filtreler (marka + teknik özellik araması), sağda kolon yöneticisi -->
-      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between">
         <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 p-1.5 bg-slate-50 border border-slate-200 rounded-2xl">
           <span class="hidden sm:inline px-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">Filtrele</span>
           <!-- Marka menüsü ve kolon filtresi temizleme (app.js doldurur) -->
@@ -140,7 +140,9 @@
           </div>
         </div>
 
-        <!-- Kolonları Özelleştir Butonu -->
+        <!-- Sağ: Kolon Filtreleri menüsü (app.js doldurur) + Kolonları Özelleştir -->
+        <div class="flex flex-wrap items-center justify-end gap-2 shrink-0">
+        <div id="colFilterMenu" class="relative"></div>
         <button
           type="button"
           id="toggleColumnModalBtn"
@@ -152,6 +154,7 @@
           <span>EV-Database Kolonları Özelleştir</span>
           <span id="badgeColCount" class="px-2 py-0.5 text-[11px] rounded-full bg-indigo-500 text-white font-bold">13</span>
         </button>
+        </div>
       </div>
 
       <!-- Gelişmiş Kolon Özelleştirme Paneli -->
