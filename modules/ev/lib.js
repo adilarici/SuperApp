@@ -301,11 +301,16 @@
     return null;
   }
 
-  // Çok basamaklı sayılar (≥10.000) binlik "K" ile: 34.429 → 34,4K; 1.989.031 → 1.989K.
+  // Çok basamaklı sayılar: ≥10.000 binlik "K" (34.429 → 34,4K), ≥1 milyon "M" (2.983.546 → 2,98M).
   function formatK(n) {
     const v = Number(n);
     const abs = Math.abs(v);
     if (abs < 10000) return new Intl.NumberFormat("tr-TR").format(Math.round(v));
+    if (Math.round(abs / 1000) >= 1000) {
+      const m = v / 1e6;
+      const digits = Math.abs(m) < 10 ? 2 : 1;
+      return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: digits }).format(m) + "M";
+    }
     const k = v / 1000;
     const digits = Math.abs(Math.round(k * 10) / 10) < 100 ? 1 : 0;
     return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: digits }).format(k) + "K";

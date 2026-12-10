@@ -360,6 +360,11 @@ test("formatK: large numbers shown in thousands with K", () => {
   assert.equal(EVLib.formatK(34429), "34,4K");
   assert.equal(EVLib.formatK(50000), "50K");
   assert.equal(EVLib.formatK(99960), "100K");
-  assert.equal(EVLib.formatK(1989031), "1.989K");
+  assert.equal(EVLib.formatK(999400), "999K");
+  assert.equal(EVLib.formatK(999600), "1M");
+  assert.equal(EVLib.formatK(1989031), "1,99M");
+  assert.equal(EVLib.formatK(2983546), "2,98M");
+  assert.equal(EVLib.formatK(12345678), "12,3M");
+  assert.equal(EVLib.formatK(-2983546), "-2,98M");
   assert.equal(EVLib.formatK(-34429), "-34,4K");
 });
