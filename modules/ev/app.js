@@ -236,6 +236,7 @@ function loadSavedState() {
     tableFilter: "",
     brandFilters: loadBrandFilters(), // boş = ana tabloda araç gösterilmez
     colFilters: {}, // { kolonKey: "filtre metni" } (yalnızca ana tablo)
+    colFilterKeys: [], // Filtrele alanında kutucuğu açılmış kolonlar (sırayla)
     colWidths: loadColWidths(),
     colSearch: "",
     sortKey: null,
@@ -826,52 +827,75 @@ function renderTableHeader(theadEl, activeDefs, currentSortKey, currentSortDir, 
 // ---- Kolon filtreleri (ana tablo) ----
 const FILTER_PLACEHOLDER = { number: "örn. >400", boolean: "var / yok", string: "içerir…" };
 
-// Sağdaki "Kolon Filtreleri" menüsü: görünen her kolon için bir filtre kutusu.
-function renderColFilterMenu(activeDefs) {
-  const host = document.getElementById("colFilterMenu");
+// Filtrele alanı: kullanıcının seçtiği kolonlar için filtre kutucukları ("+ Kolon filtresi").
+const FILTER_HELP = "Sayı: >400, >=400, <40.000, 300-500 veya tam değer · Metin: içerir · Var/yok: var / yok";
+function renderColFilterChips(activeDefs) {
+  const host = document.getElementById("colFilterChips");
   if (!host) return;
-  const n = activeFilterCount();
-  const wasOpen = document.getElementById("colFilterPanel") && !document.getElementById("colFilterPanel").classList.contains("hidden");
+  const visible = new Set(activeDefs.map((c) => c.key));
+  const chips = state.colFilterKeys.filter((k) => visible.has(k));
+  const addable = activeDefs.filter((c) => !chips.includes(c.key));
+  const wasOpen = document.getElementById("colFilterAddMenu") && !document.getElementById("colFilterAddMenu").classList.contains("hidden");
+
   host.innerHTML = `
-    <button type="button" id="colFilterBtn" class="whitespace-nowrap inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl border shadow-sm transition ${
-      n ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
-    }">
-      <span>Kolon Filtreleri</span>${n ? `<span class="px-2 py-0.5 text-[11px] rounded-full bg-white text-indigo-700 font-bold">${n}</span>` : ""}<span class="text-[10px]">▼</span>
-    </button>
-    <div id="colFilterPanel" class="${wasOpen ? "" : "hidden"} absolute right-0 z-50 mt-1 w-[34rem] max-w-[90vw] bg-white border border-slate-200 rounded-xl shadow-lg text-sm">
-      <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-100">
-        <span class="text-[11px] text-slate-500">Sayı: <b>&gt;400</b>, <b>&gt;=400</b>, <b>&lt;40.000</b>, <b>300-500</b> · Metin: içerir · Var/yok: <b>var</b> / <b>yok</b></span>
-        ${n ? `<button type="button" id="clearColFiltersBtn" class="shrink-0 px-2.5 py-1 text-xs font-semibold rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Temizle (${n})</button>` : ""}
+    ${chips
+      .map((key) => {
+        const col = activeDefs.find((c) => c.key === key);
+        const val = state.colFilters[key] || "";
+        return `<div class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-xl border ${val ? "bg-indigo-50 border-indigo-300" : "bg-white border-slate-300"}">
+          <span class="text-xs font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(col.label)}</span>
+          <input type="text" data-filter="${key}" value="${escapeHtml(val)}" placeholder="${FILTER_PLACEHOLDER[col.type] || "içerir…"}" title="${FILTER_HELP}"
+            class="w-24 px-2 py-0.5 text-xs border border-slate-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+          <button type="button" data-remove-filter="${key}" title="Bu filtreyi kaldır" class="px-1.5 text-slate-400 hover:text-rose-600">✕</button>
+        </div>`;
+      })
+      .join("")}
+    <div class="relative">
+      <button type="button" id="colFilterAddBtn" class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border border-dashed border-slate-400 bg-white text-slate-700 hover:bg-slate-50">
+        + Kolon filtresi
+      </button>
+      <div id="colFilterAddMenu" class="${wasOpen ? "" : "hidden"} absolute z-50 mt-1 w-72 max-h-80 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 text-sm">
+        ${
+          addable.length
+            ? addable.map((c) => `<button type="button" data-add-filter="${c.key}" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 text-slate-700">${escapeHtml(c.label)}</button>`).join("")
+            : `<div class="px-2.5 py-2 text-xs text-slate-400">Tablodaki tüm kolonlar için filtre eklendi.</div>`
+        }
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2 p-3 max-h-96 overflow-y-auto">
-        ${activeDefs
-          .map((col) => {
-            const val = state.colFilters[col.key] || "";
-            return `<label class="flex flex-col gap-0.5">
-              <span class="text-[11px] font-semibold text-slate-600 truncate" title="${escapeHtml(col.label)}">${escapeHtml(col.label)}</span>
-              <input type="text" data-filter="${col.key}" value="${escapeHtml(val)}" placeholder="${FILTER_PLACEHOLDER[col.type] || "içerir…"}"
-                class="w-full px-2 py-1 text-xs border rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-400 ${
-                  val ? "border-indigo-400 bg-indigo-50" : "border-slate-200 bg-white"
-                }" />
-            </label>`;
-          })
-          .join("")}
-      </div>
-    </div>`;
-  const panel = document.getElementById("colFilterPanel");
-  document.getElementById("colFilterBtn").addEventListener("click", (e) => {
+    </div>
+    ${chips.length ? `<button type="button" id="clearColFiltersBtn" class="whitespace-nowrap px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Filtreleri temizle</button>` : ""}`;
+
+  const menu = document.getElementById("colFilterAddMenu");
+  document.getElementById("colFilterAddBtn").addEventListener("click", (e) => {
     e.stopPropagation();
-    panel.classList.toggle("hidden");
+    menu.classList.toggle("hidden");
   });
-  panel.addEventListener("click", (e) => e.stopPropagation());
+  menu.addEventListener("click", (e) => e.stopPropagation());
+  menu.querySelectorAll("[data-add-filter]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const key = b.getAttribute("data-add-filter");
+      state.colFilterKeys = [...state.colFilterKeys, key];
+      menu.classList.add("hidden");
+      renderAllTables();
+      document.querySelector(`#colFilterChips input[data-filter="${key}"]`)?.focus();
+    })
+  );
+  host.querySelectorAll("[data-remove-filter]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const key = b.getAttribute("data-remove-filter");
+      state.colFilterKeys = state.colFilterKeys.filter((k) => k !== key);
+      delete state.colFilters[key];
+      renderAllTables();
+    })
+  );
   document.getElementById("clearColFiltersBtn")?.addEventListener("click", () => {
+    state.colFilterKeys = [];
     state.colFilters = {};
     renderAllTables();
   });
-  bindFilterRow(panel);
+  bindFilterRow(host);
 }
 
-document.addEventListener("click", () => document.getElementById("colFilterPanel")?.classList.add("hidden"));
+document.addEventListener("click", () => document.getElementById("colFilterAddMenu")?.classList.add("hidden"));
 
 let filterTimer = null;
 function bindFilterRow(rootEl) {
@@ -885,7 +909,7 @@ function bindFilterRow(rootEl) {
       filterTimer = setTimeout(() => {
         const pos = inp.selectionStart;
         renderAllTables();
-        const again = document.querySelector(`#colFilterPanel input[data-filter="${key}"]`);
+        const again = document.querySelector(`#colFilterChips input[data-filter="${key}"]`);
         if (again) {
           again.focus();
           again.setSelectionRange(pos, pos);
@@ -1034,7 +1058,7 @@ function renderAllTables() {
     }
     renderAllTables();
   });
-  renderColFilterMenu(activeDefs);
+  renderColFilterChips(activeDefs);
   applyColWidths();
 
   const { filtered } = getFilteredAndSortedCars();
@@ -1299,29 +1323,13 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("resetDefaultCarsBtn").addEventListener("click", () => {
     state.selectedCarIds = ensureCurrentCarTop(FULL_CATALOG.filter((c) => c.default).map((c) => c.id));
     state.colFilters = {};
+    state.colFilterKeys = [];
     state.sortKey = null;
     persistState();
     renderAllTables();
   });
 
   document.getElementById("exportCsvBtn").addEventListener("click", exportCurrentTableToCsv);
-
-  // Tablo İçi Filtreleme
-  const tableFilterInput = document.getElementById("tableFilterInput");
-  const clearTableFilterBtn = document.getElementById("clearTableFilterBtn");
-
-  tableFilterInput.addEventListener("input", (e) => {
-    state.tableFilter = e.target.value;
-    clearTableFilterBtn.classList.toggle("hidden", !state.tableFilter);
-    renderAllTables();
-  });
-
-  clearTableFilterBtn.addEventListener("click", () => {
-    state.tableFilter = "";
-    tableFilterInput.value = "";
-    clearTableFilterBtn.classList.add("hidden");
-    renderAllTables();
-  });
 
   // Kolon Özelleştir Paneli
   const colPanel = document.getElementById("columnCustomizerPanel");

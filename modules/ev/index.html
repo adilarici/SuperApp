@@ -117,32 +117,18 @@
         </div>
       </div>
 
-      <!-- 2. BÖLÜM: Solda birleşik filtreler (marka + teknik özellik araması), sağda kolon yöneticisi -->
+      <!-- 2. BÖLÜM: Solda birleşik filtreler (marka + seçilen kolonlar), sağda kolon yöneticisi -->
       <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between">
         <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 p-1.5 bg-slate-50 border border-slate-200 rounded-2xl">
           <span class="hidden sm:inline px-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">Filtrele</span>
-          <!-- Marka menüsü ve kolon filtresi temizleme (app.js doldurur) -->
+          <!-- Marka menüsü (app.js doldurur) -->
           <div class="flex flex-wrap items-center gap-2" id="dynamicBrandFilters"></div>
-          <!-- Aktif Tablo İçi Arama -->
-          <div class="relative flex-1 min-w-[14rem]">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
-            </svg>
-            <input
-              type="text"
-              id="tableFilterInput"
-              placeholder="Tablodaki araçlar içinde filtrele (800V, LFP, AWD, SUV, V2L...)"
-              class="w-full pl-10 pr-8 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:bg-white transition"
-            />
-            <button id="clearTableFilterBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
-              ✕
-            </button>
-          </div>
+          <!-- Seçilen kolonlara göre filtreler (app.js doldurur) -->
+          <div id="colFilterChips" class="flex flex-wrap items-center gap-2 flex-1"></div>
         </div>
 
-        <!-- Sağ: Kolon Filtreleri menüsü (app.js doldurur) + Kolonları Özelleştir -->
+        <!-- Sağ: Kolonları Özelleştir -->
         <div class="flex flex-wrap items-center justify-end gap-2 shrink-0">
-        <div id="colFilterMenu" class="relative"></div>
         <button
           type="button"
           id="toggleColumnModalBtn"
